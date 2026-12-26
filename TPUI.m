@@ -2,7 +2,6 @@
 #import <objc/runtime.h>
 #import "TPPrefs.h"
 #import "TPLocalization.h"
-#import "TPHUD.h"
 
 UIWindow *TPKeyWindow(void) {
     UIWindow *fallback = nil;
@@ -58,7 +57,7 @@ UIViewController *TPTopViewController(void) {
 //   the gesture never receives the touch.
 @implementation TPHoldState
 - (BOOL)recentlyShown { return NSProcessInfo.processInfo.systemUptime - self.shownAt < 1.2; }
-- (void)show:(UIButton *)b via:(NSString *)path {
+- (void)show:(UIButton *)b {
     if (!b || !self.items.count || [self recentlyShown]) return;
     self.fired = YES;
     self.shownAt = NSProcessInfo.processInfo.systemUptime;
@@ -67,7 +66,7 @@ UIViewController *TPTopViewController(void) {
     [TPUI tp_showMenu:self.items from:b];
 }
 - (void)longPressed:(UILongPressGestureRecognizer *)g {
-    if (g.state == UIGestureRecognizerStateBegan) [self show:(UIButton *)g.view via:@"gesture"];
+    if (g.state == UIGestureRecognizerStateBegan) [self show:(UIButton *)g.view];
 }
 - (void)touchDown:(UIButton *)b event:(UIEvent *)event {
     [self.timer invalidate];
@@ -79,7 +78,7 @@ UIViewController *TPTopViewController(void) {
     __weak UIButton *wb = b;
     self.timer = [NSTimer scheduledTimerWithTimeInterval:0.45 repeats:NO block:^(NSTimer *x) {
         UIButton *bb = wb;
-        if (bb.isTracking) [ws show:bb via:@"touch"];
+        if (bb.isTracking) [ws show:bb];
     }];
 }
 @end
@@ -175,19 +174,13 @@ static const TPTheme *TPCurrentTheme(void) {
 + (UIColor *)accent { return TPHex(TPCurrentTheme()->main); }
 + (UIColor *)accentOnDark { return TPHex(TPCurrentTheme()->iconDark); }
 
-+ (UIColor *)accentIcon {
-    const TPTheme *t = TPCurrentTheme();
-    UIColor *dark = TPHex(t->iconDark), *light = TPHex(t->iconLight);
-    return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *tc) {
-        return tc.userInterfaceStyle == UIUserInterfaceStyleDark ? dark : light;
-    }];
-}
-
 static UIColor *TPDynamic(UIColor *light, UIColor *dark) {
     return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *t) {
         return t.userInterfaceStyle == UIUserInterfaceStyleDark ? dark : light;
     }];
 }
++ (UIColor *)accentIcon { return TPDynamic(TPHex(TPCurrentTheme()->iconLight), TPHex(TPCurrentTheme()->iconDark)); }
+
 + (UIColor *)pageColor { return TPDynamic([UIColor colorWithWhite:0.96 alpha:1], [UIColor colorWithWhite:0.063 alpha:1]); }
 + (UIColor *)cardColor { return TPDynamic([UIColor colorWithWhite:1 alpha:0.85], [UIColor colorWithWhite:1 alpha:0.08]); }
 
@@ -211,12 +204,6 @@ static UIColor *TPDynamic(UIColor *light, UIColor *dark) {
     UIButton *b = [UIButton buttonWithType:UIButtonTypeCustom];
     b.frame = CGRectMake(0, 0, d, d);
     b.layer.cornerRadius = d / 2;
-    b.layer.borderWidth = 0.5;
-    b.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.30].CGColor;
-    b.layer.shadowColor = UIColor.blackColor.CGColor;
-    b.layer.shadowOpacity = 0.18;
-    b.layer.shadowRadius = 8;
-    b.layer.shadowOffset = CGSizeMake(0, 2);
 
     UIVisualEffectView *blur = [[UIVisualEffectView alloc]
         initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark]];
@@ -228,27 +215,15 @@ static UIColor *TPDynamic(UIColor *light, UIColor *dark) {
     frost.backgroundColor = [UIColor colorWithWhite:1 alpha:0.12];
     frost.userInteractionEnabled = NO;
     [blur.contentView addSubview:frost];
-    [b insertSubview:blur atIndex:0];
 
     UIImageSymbolConfiguration *cfg =
         [UIImageSymbolConfiguration configurationWithPointSize:d * 0.40 weight:UIImageSymbolWeightSemibold];
-    UIImage *img = [UIImage systemImageNamed:symbol withConfiguration:cfg];
-    if (!img) img = [UIImage systemImageNamed:@"arrow.down" withConfiguration:cfg];
+    UIImage *img = [UIImage systemImageNamed:symbol withConfiguration:cfg] ?: [UIImage systemImageNamed:@"arrow.down" withConfiguration:cfg];
     UIImageView *icon = [[UIImageView alloc] initWithFrame:b.bounds];
     icon.contentMode = UIViewContentModeCenter;
     icon.userInteractionEnabled = NO;
-    if (img) {
-        icon.image = [img imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
-        icon.tintColor = UIColor.whiteColor;
-    } else {
-        UILabel *l = [[UILabel alloc] initWithFrame:b.bounds];
-        l.text = @"↓";
-        l.textColor = UIColor.whiteColor;
-        l.font = [UIFont systemFontOfSize:d * 0.5 weight:UIFontWeightBold];
-        l.textAlignment = NSTextAlignmentCenter;
-        [icon addSubview:l];
-    }
-    [b addSubview:icon];
+    icon.image = [img imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    icon.tintColor = UIColor.whiteColor;
 
     // Everything visible (frost, icon, ring, shadow) lives in one content view, so it can be moved
     // in and out of a capture-protected layer whenever "Hide Buttons in Screenshots" changes.
@@ -256,16 +231,12 @@ static UIColor *TPDynamic(UIColor *light, UIColor *dark) {
     content.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     content.userInteractionEnabled = NO;
     content.layer.cornerRadius = d / 2;
-    content.layer.borderWidth = b.layer.borderWidth;
-    content.layer.borderColor = b.layer.borderColor;
-    content.layer.shadowColor = b.layer.shadowColor;
-    content.layer.shadowOpacity = b.layer.shadowOpacity;
-    content.layer.shadowRadius = b.layer.shadowRadius;
-    content.layer.shadowOffset = b.layer.shadowOffset;
-    b.layer.borderWidth = 0;
-    b.layer.shadowOpacity = 0;
-    [blur removeFromSuperview];
-    [icon removeFromSuperview];
+    content.layer.borderWidth = 0.5;
+    content.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.30].CGColor;
+    content.layer.shadowColor = UIColor.blackColor.CGColor;
+    content.layer.shadowOpacity = 0.18;
+    content.layer.shadowRadius = 8;
+    content.layer.shadowOffset = CGSizeMake(0, 2);
     [content addSubview:blur];
     [content addSubview:icon];
     objc_setAssociatedObject(b, kTPButtonContentKey, content, OBJC_ASSOCIATION_RETAIN_NONATOMIC);

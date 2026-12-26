@@ -135,10 +135,6 @@
 /* - 操作時の表示 */
 "Playback allowed" = "再生を許可しました";
 "Autoplay blocked" = "自動再生をブロックしました";
-"Tap: no video player found" = "タップ：動画プレーヤーが見つかりません";
-"Tap: replaying video" = "タップ：動画を再生し直します";
-"Tap: video is playing" = "タップ：動画を再生中";
-"Tap: video still not playing" = "タップ：動画がまだ再生されていません";
 
 /* ホームフィード */
 
@@ -299,6 +295,8 @@
 "Post Time Format" = "投稿時刻の形式";
 "Keep Tab Bar Visible" = "タブバーを常に表示";
 "Scrolling won't hide the tab bar at the bottom; it always stays on screen" = "スクロールしても下部のタブバーが隠れません";
+"Liquid Glass Tab Bar" = "Liquid Glass のタブバー";
+"Makes the tab bar and the floating + button see-through, like on iOS 26" = "下部のタブバーとフローティングの＋ボタンを、iOS 26 のような透明なガラスにします";
 "Skip Launch Animation" = "起動アニメーションをスキップ";
 "Hide the Threads logo animation when the app opens" = "アプリを開いたときの Threads ロゴのアニメーションを表示しません";
 "Copy Profile Info" = "プロフィール情報をコピー";
@@ -396,7 +394,7 @@
 "ThreadsPulse is installed and running" = "ThreadsPulse がインストールされ、動作しています";
 "What's New" = "新機能";
 "See what's new in this version" = "このバージョンの新機能を見る";
-"What's New in ThreadsPulse %@" = "ThreadsPulse %@ の新機能";
+"What's New in ThreadsPulse %@" = "ThreadsPulse %@ の更新内容";
 "Updated to the latest version" = "最新バージョンにアップデートしました";
 "Get Started" = "はじめる";
 
@@ -669,7 +667,9 @@
 "Import Font Files…" = "フォントファイルを読み込む…";
 "Restart Threads to Apply?" = "Threads を再起動して適用しますか？";
 "Threads closes; the new font is used when you open it again." = "Threads が終了し、次回起動時に新しいフォントが使われます。";
+"Threads closes; changes such as the font and post times fully apply when you open it again." = "Threads が終了します。フォントや投稿時刻などの変更は、次回起動時にすべて反映されます。";
 "Restart Now" = "今すぐ再起動";
+"Downloads that haven't finished will stop. Download them again after reopening Threads." = "完了していないダウンロードは中断されます。Threads を開き直してから、もう一度ダウンロードしてください。";
 "%ld files couldn't be added. They may not be fonts." = "%ld 個のファイルを追加できませんでした。フォントではない可能性があります。";
 "Added %@" = "%@ を追加しました";
 "Text Size" = "文字サイズ";
@@ -679,11 +679,40 @@
 "Each import is kept on its own, even when fonts share a name. Touch and hold one to pick its variant, rename or delete it." = "読み込んだフォントは、名前が同じでも別々に保存されます。長押しで地域版の選択、名前の変更、削除ができます。";
 "Outline" = "枠線";
 "Draws a rounded outline around the info. When off, it's plain gray text like the post time." = "情報を角丸の枠で囲みます。オフのときは投稿時刻と同じグレーの文字で表示します。";
-"Use an iOS font or import your own for text in Threads, and change the text size" = "Threads の文字に iOS のフォントや自分で読み込んだフォントを使えます。文字サイズも変更できます";
-"Reads faster and more reliably and is kept for up to 60 days; the outline can now be turned off" = "読み込みがより速く安定し、最大 60 日間保存されます。枠線もオフにできるようになりました";
+"For iOS 16 to iOS 18: makes the tab bar and the floating + button see-through. On iOS 26 and later, this switch isn't shown in the settings" = "iOS 16 から iOS 18 向け：下部のタブバーとフローティングの＋ボタンを透明なガラスにします。iOS 26 以降では、設定にこのスイッチは表示されません";
+"Tap a video to open it full screen, or its sound icon to play it in place; videos you scroll back to don't start by themselves" = "動画をタップすると全画面で、スピーカーのアイコンをタップするとその場で再生します。スクロールして戻った動画も自動再生されません";
 "If Author Info's outline doesn't suit a font, turn off Outline in Author Info." = "投稿者情報の枠線がフォントと合わない場合は、「投稿者情報」で「枠線」をオフにできます。";
 "This hour's reading quota is used up, resumes in %ld min" = "この1時間の読み込み上限に達しました。%ld 分後に再開します";
 "Today's reading quota is used up, resumes in about %ld h" = "今日の読み込み上限に達しました。約 %ld 時間後に再開します";
 "Paused after several failed reads in a row, resumes in %ld min" = "読み込みが続けて失敗したため一時停止中。%ld 分後に再開します";
-"Now also in Russian and Arabic" = "ロシア語とアラビア語に対応しました";
-"Debug Hints are also saved to a file in About, ready to share when you report a problem" = "デバッグ表示がファイルにも保存され、「このプラグインについて」から共有して問題を報告できます";
+"Can save original-size photos, and each file's name, date, author and album follow its own post" = "オリジナルサイズの画像を保存できます。ファイル名、日付、作成者、アルバムは、それぞれの投稿に合わせます";
+"No longer affect profiles, search or activity" = "プロフィール、検索、アクティビティには影響しなくなりました";
+"New Features" = "新機能";
+"Improvements" = "改善";
+"Fixes" = "修正";
+"After importing or resetting settings, asks whether to restart Threads" = "設定の読み込みやリセットのあと、Threads を再起動するか確認します";
+"Also applies to posts older than 7 days" = "7 日以上前の投稿にも適用されます";
+"Shows “@author +N” for downloads with several authors, and warns about unfinished downloads before restarting or clearing the cache" = "作成者が複数いるときは「@作成者 +人数」と表示します。終わっていないダウンロードがあるときは、再起動やキャッシュの消去の前にお知らせします";
+"The menu on iOS 26 and iPad now has Cancel Download" = "iOS 26 と iPad のメニューに「ダウンロードをキャンセル」を追加しました";
+"Overly complex patterns no longer freeze the home feed, and an invalid rule added from a post's menu is pointed out" = "複雑すぎるパターンでホームフィードが固まらなくなりました。投稿のメニューから追加したルールに誤りがあるとお知らせします";
+"Smoother scrolling when shown on its own line" = "別の行に表示したときのスクロールがなめらかになりました";
+"These problems are fixed in this version" = "このバージョンで修正した問題です";
+"With Disable Autoplay on, videos could open to a black screen" = "「自動再生をオフ」のとき、動画を開くと画面が真っ黒になることがある問題";
+"Notifications had no text in re-signed IPAs built with this project" = "このプロジェクトで作成して再署名した IPA で、通知の内容が表示されない問題";
+"Signing in or signing up could get stuck on follow suggestions" = "ログインや登録のあと、フォロー候補で止まることがある問題";
+"The date above notepad-style posts was treated as part of the post" = "メモ帳スタイルの投稿の上にある日付が、投稿の本文として扱われる問題";
+"Author Info was squeezed by the QR code used for screenshots" = "スクリーンショット用の QR コードのせいで、投稿者情報の表示が狭くなる問題";
+"The kept file was lost when Download Again was canceled or failed" = "「もう一度ダウンロード」をキャンセルするか失敗すると、保存済みのファイルが消える問題";
+"Video conversion could get stuck, for example after leaving Threads and coming back" = "Threads を離れて戻ったときなどに、動画の変換が止まることがある問題";
+"Thread downloads stayed at 0% after canceling the quality menu" = "画質メニューでキャンセルすると、スレッドのダウンロードが 0% のままになる問題";
+"Threads could crash while saving to Photos" = "写真への保存中に Threads が落ちることがある問題";
+"The download progress at the top might not appear after allowing Photos access for the first time" = "写真へのアクセスを初めて許可したあと、上部にダウンロードの進行状況が表示されないことがある問題";
+"Dragging to reorder while searching or filtering moved the wrong download" = "検索や絞り込みの最中に並べ替えると、別の項目が移動する問題";
+"Unrelated posts, or the reply you opened, could be hidden" = "関係のない投稿や、開いた返信が非表示になることがある問題";
+"A 24-hour or 7-day mute added again after it expired might not work" = "24 時間または 7 日間のミュートが、期限切れのあとに追加し直しても効かないことがある問題";
+"Other" = "その他";
+"The likes and replies row was cut off when sharing to a story" = "ストーリーズへのシェアで、下部の「いいね！」と返信の行が切れる問題";
+"New accounts weren't recognized in Russian and Arabic" = "ロシア語とアラビア語で、新しいアカウントを判別できない問題";
+"The font, text size and defaults weren't restored correctly from a backup" = "バックアップの読み込み後、フォント、文字サイズ、デフォルト値が正しく復元されない問題";
+"Links and Quick Translate text containing “+” came out wrong" = "「+」を含むリンクやクイック翻訳の内容が正しく処理されない問題";
+"Sileo showed the wrong version number" = "Sileo に表示されるバージョン番号が正しくない問題";

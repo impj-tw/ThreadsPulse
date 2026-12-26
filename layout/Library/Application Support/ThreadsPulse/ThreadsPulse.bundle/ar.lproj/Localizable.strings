@@ -135,10 +135,6 @@
 /* - Prompts */
 "Playback allowed" = "التشغيل مسموح";
 "Autoplay blocked" = "تم حجب التشغيل التلقائي";
-"Tap: no video player found" = "الضغط: لم يُعثر على مشغّل فيديو";
-"Tap: replaying video" = "الضغط: إعادة تشغيل الفيديو";
-"Tap: video is playing" = "الضغط: الفيديو قيد التشغيل";
-"Tap: video still not playing" = "الضغط: الفيديو لا يزال متوقفاً";
 
 /* Home Feed */
 
@@ -299,6 +295,8 @@
 "Post Time Format" = "تنسيق وقت المنشور";
 "Keep Tab Bar Visible" = "إبقاء شريط التبويبات ظاهراً";
 "Scrolling won't hide the tab bar at the bottom; it always stays on screen" = "لن يختفي شريط التبويبات السفلي أثناء التمرير";
+"Liquid Glass Tab Bar" = "شريط تبويبات Liquid Glass";
+"Makes the tab bar and the floating + button see-through, like on iOS 26" = "يجعل شريط التبويبات السفلي وزر + العائم شفافين كالزجاج، كما في iOS 26";
 "Skip Launch Animation" = "تخطي رسوم الإطلاق";
 "Hide the Threads logo animation when the app opens" = "إخفاء رسوم شعار Threads عند فتح التطبيق";
 "Copy Profile Info" = "نسخ معلومات الملف الشخصي";
@@ -669,7 +667,9 @@
 "Import Font Files…" = "استيراد ملفات خطوط…";
 "Restart Threads to Apply?" = "إعادة تشغيل Threads للتطبيق؟";
 "Threads closes; the new font is used when you open it again." = "سيُغلق Threads، وسيُستخدم الخط الجديد عند فتحه مرة أخرى.";
+"Threads closes; changes such as the font and post times fully apply when you open it again." = "سيُغلق Threads، وستُطبَّق التغييرات مثل الخط ووقت المنشورات بالكامل عند فتحه مرة أخرى.";
 "Restart Now" = "إعادة التشغيل الآن";
+"Downloads that haven't finished will stop. Download them again after reopening Threads." = "ستتوقف التنزيلات التي لم تكتمل. نزّلها مجدداً بعد إعادة فتح Threads.";
 "%ld files couldn't be added. They may not be fonts." = "تعذّرت إضافة %ld من الملفات. قد لا تكون خطوطًا.";
 "Added %@" = "تمت إضافة %@";
 "Text Size" = "حجم النص";
@@ -679,11 +679,40 @@
 "Each import is kept on its own, even when fonts share a name. Touch and hold one to pick its variant, rename or delete it." = "يُحفظ كل استيراد على حدة، حتى إن تشابهت أسماء الخطوط. المس مطولًا لاختيار النسخة الإقليمية أو إعادة التسمية أو الحذف.";
 "Outline" = "إطار";
 "Draws a rounded outline around the info. When off, it's plain gray text like the post time." = "يرسم إطارًا مستديرًا حول المعلومات. عند إيقافه تظهر كنص رمادي مثل وقت النشر.";
-"Use an iOS font or import your own for text in Threads, and change the text size" = "استخدم خطًا من iOS أو خطًا تستورده بنفسك لنصوص Threads، وغيّر حجم النص";
-"Reads faster and more reliably and is kept for up to 60 days; the outline can now be turned off" = "تُقرأ بشكل أسرع وأكثر ثباتًا وتُحفظ حتى 60 يومًا، ويمكن الآن إيقاف الإطار";
+"For iOS 16 to iOS 18: makes the tab bar and the floating + button see-through. On iOS 26 and later, this switch isn't shown in the settings" = "لأنظمة iOS 16 إلى iOS 18: يجعل شريط التبويبات السفلي وزر + العائم شفافين كالزجاج. في iOS 26 والأحدث لا يظهر هذا المفتاح في الإعدادات";
+"Tap a video to open it full screen, or its sound icon to play it in place; videos you scroll back to don't start by themselves" = "اضغط على الفيديو لفتحه بملء الشاشة، أو على أيقونة الصوت لتشغيل الفيديو في مكانه؛ ولا تعمل الفيديوهات تلقائيًا عند الرجوع إليها";
 "If Author Info's outline doesn't suit a font, turn off Outline in Author Info." = "إذا لم يتناسب إطار معلومات الكاتب مع الخط، يمكنك إيقاف «إطار» من «معلومات الكاتب».";
 "This hour's reading quota is used up, resumes in %ld min" = "نفدت حصة القراءة لهذه الساعة، يُستأنف بعد %ld دقيقة";
 "Today's reading quota is used up, resumes in about %ld h" = "نفدت حصة القراءة لليوم، يُستأنف بعد %ld ساعة تقريبًا";
 "Paused after several failed reads in a row, resumes in %ld min" = "متوقف مؤقتًا بعد عدة محاولات قراءة فاشلة متتالية، يُستأنف بعد %ld دقيقة";
-"Now also in Russian and Arabic" = "أُضيفت اللغتان الروسية والعربية";
-"Debug Hints are also saved to a file in About, ready to share when you report a problem" = "تُحفظ تلميحات التصحيح أيضًا في ملف ضمن «حول»، جاهز للمشاركة عند الإبلاغ عن مشكلة";
+"Can save original-size photos, and each file's name, date, author and album follow its own post" = "يمكن حفظ الصور بحجمها الأصلي، ويُحدَّد اسم كل ملف وتاريخه وكاتبه وألبومه حسب المنشور الذي ينتمي إليه";
+"No longer affect profiles, search or activity" = "لم تعد تؤثر في الملفات الشخصية والبحث والنشاط";
+"New Features" = "ميزات جديدة";
+"Improvements" = "تحسينات";
+"Fixes" = "إصلاحات";
+"After importing or resetting settings, asks whether to restart Threads" = "بعد استيراد الإعدادات أو إعادة ضبطها، يسألك إن كنت تريد إعادة تشغيل Threads";
+"Also applies to posts older than 7 days" = "ينطبق أيضًا على المنشورات الأقدم من 7 أيام";
+"Shows “@author +N” for downloads with several authors, and warns about unfinished downloads before restarting or clearing the cache" = "يعرض «@الكاتب +العدد» عند وجود عدة كتّاب، وينبّهك إلى التنزيلات غير المكتملة قبل إعادة التشغيل أو مسح التخزين المؤقت";
+"The menu on iOS 26 and iPad now has Cancel Download" = "أُضيف «إلغاء التنزيل» إلى القائمة على iOS 26 وiPad";
+"Overly complex patterns no longer freeze the home feed, and an invalid rule added from a post's menu is pointed out" = "لم تعد الأنماط المعقدة جدًا تجمّد الخلاصة الرئيسية، ويظهر تنبيه إذا كانت القاعدة المضافة من قائمة المنشور غير صحيحة";
+"Smoother scrolling when shown on its own line" = "تمرير أكثر سلاسة عند الإظهار في سطر مستقل";
+"These problems are fixed in this version" = "أُصلحت هذه المشكلات في هذا الإصدار";
+"With Disable Autoplay on, videos could open to a black screen" = "كانت الفيديوهات تُفتح أحيانًا بشاشة سوداء عند تفعيل «تعطيل التشغيل التلقائي»";
+"Notifications had no text in re-signed IPAs built with this project" = "كانت الإشعارات تظهر بلا نص في ملفات IPA المُنشأة بهذا المشروع والمعاد توقيعها";
+"Signing in or signing up could get stuck on follow suggestions" = "كان تسجيل الدخول أو إنشاء الحساب يتوقف أحيانًا عند اقتراحات المتابعة";
+"The date above notepad-style posts was treated as part of the post" = "كان التاريخ الظاهر أعلى المنشورات بنمط المفكرة يُعامَل كجزء من المنشور";
+"Author Info was squeezed by the QR code used for screenshots" = "كان رمز QR المخصص للقطات الشاشة يضيّق مساحة معلومات الكاتب";
+"The kept file was lost when Download Again was canceled or failed" = "كان الملف المحفوظ يُفقد عند إلغاء «تنزيل مجدداً» أو فشله";
+"Video conversion could get stuck, for example after leaving Threads and coming back" = "كان تحويل الفيديو يتوقف أحيانًا، مثلًا عند مغادرة Threads والعودة إليه";
+"Thread downloads stayed at 0% after canceling the quality menu" = "كان تنزيل المحادثة يبقى عند 0% بعد الإلغاء في قائمة الجودة";
+"Threads could crash while saving to Photos" = "كان Threads يتعطل أحيانًا أثناء الحفظ في الصور";
+"The download progress at the top might not appear after allowing Photos access for the first time" = "كان تقدم التنزيل في الأعلى لا يظهر أحيانًا بعد السماح بالوصول إلى الصور لأول مرة";
+"Dragging to reorder while searching or filtering moved the wrong download" = "كان السحب لإعادة الترتيب أثناء البحث أو التصفية ينقل تنزيلًا آخر";
+"Unrelated posts, or the reply you opened, could be hidden" = "كانت تُخفى أحيانًا بالخطأ منشورات غير ذات صلة، أو الرد الذي فتحته";
+"A 24-hour or 7-day mute added again after it expired might not work" = "كان الكتم لمدة 24 ساعة أو 7 أيام لا يعمل أحيانًا عند إضافته مجددًا بعد انتهائه";
+"Other" = "أخرى";
+"The likes and replies row was cut off when sharing to a story" = "كان صف الإعجابات والردود في الأسفل يُقطع عند المشاركة في القصص";
+"New accounts weren't recognized in Russian and Arabic" = "لم تكن الحسابات الجديدة تُكتشف عند استخدام الروسية أو العربية";
+"The font, text size and defaults weren't restored correctly from a backup" = "لم يكن الخط وحجم النص والقيم الافتراضية تُستعاد بشكل صحيح من النسخة الاحتياطية";
+"Links and Quick Translate text containing “+” came out wrong" = "كانت الروابط ونصوص الترجمة السريعة التي تحتوي على «+» تظهر بشكل خاطئ";
+"Sileo showed the wrong version number" = "كان Sileo يعرض رقم إصدار غير صحيح";

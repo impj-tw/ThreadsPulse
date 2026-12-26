@@ -71,6 +71,14 @@ static NSString *TPDMThumbPath(NSString *name) { return name.length ? [TPDMDir(@
 static void TPDMResolveAuthor(NSString *rid, NSString *code);
 static BOOL TPDMTrim(void);
 
+// "Download Again" on something already saved, then cancelled or failed: it's still saved from before.
+static void TPDMRestoreSaved(NSMutableDictionary *r) {
+    for (NSMutableDictionary *it in r[@"items"]) {
+        if ([it[@"wasSaved"] boolValue]) it[@"state"] = @2;
+        [it removeObjectForKey:@"wasSaved"];
+    }
+}
+
 static void TPDMLoad(void) {
     if (sRecords) return;
     sRecords = [NSMutableArray array];
@@ -85,6 +93,7 @@ static void TPDMLoad(void) {
         NSInteger st = [r[@"status"] integerValue];
         if (st == 0 || st == 1) {
             r[@"status"] = @2;
+            TPDMRestoreSaved(r);
             for (NSMutableDictionary *it in r[@"items"]) if ([it[@"state"] integerValue] == 0) it[@"state"] = @3;
             changed = YES;
         }
@@ -122,6 +131,18 @@ static NSMutableDictionary *TPDMItem(NSString *rid, NSInteger index) {
     return index >= 0 && index < (NSInteger)items.count ? items[index] : nil;
 }
 
+// A whole-thread download keeps the post with each item (a code of "" when it isn't known); in any other
+// download every item is from the record's post.
+static NSDictionary *TPDMPost(NSDictionary *r, NSInteger index) {
+    NSArray *items = r[@"items"];
+    NSDictionary *it = index >= 0 && index < (NSInteger)items.count ? items[index] : nil;
+    NSDictionary *from = it[@"code"] ? it : r;
+    NSMutableDictionary *p = [NSMutableDictionary dictionary];
+    for (NSString *k in @[@"code", @"author"]) if ([from[k] length]) p[k] = from[k];
+    p[@"id"] = r[@"id"];
+    return p;
+}
+
 static void TPDMDeleteFilesOfItem(NSMutableDictionary *it) {
     NSFileManager *fm = NSFileManager.defaultManager;
     if ([it[@"file"] length]) [fm removeItemAtPath:TPDMFilePath(it[@"file"]) error:nil];
@@ -138,7 +159,7 @@ static NSMutableDictionary *TPDMStoredItem(NSDictionary *d) {
     for (id u in d[@"urls"]) if ([u isKindOfClass:[NSURL class]]) [urls addObject:[(NSURL *)u absoluteString]];
     m[@"urls"] = urls;
     for (NSString *k in @[@"dashVideo", @"dashAudio"]) if ([d[k] isKindOfClass:[NSURL class]]) m[k] = [d[k] absoluteString];
-    for (NSString *k in @[@"key", @"dashCodec", @"dashAudioCodec", @"dashLabel", @"dashSize"])
+    for (NSString *k in @[@"key", @"code", @"author", @"dashCodec", @"dashAudioCodec", @"dashLabel", @"dashSize"])
         if ([d[k] isKindOfClass:[NSString class]]) m[k] = d[k];
     if ([d[@"dashTranscode"] boolValue]) m[@"dashTranscode"] = @YES;
     m[@"state"] = @0;
@@ -316,13 +337,18 @@ static void TPDMResolveAuthorWithCompletion(NSString *rid, NSString *code, void 
             if (rid.length) {
                 NSMutableDictionary *r = TPDMRecord(rid);
                 if (r) {
-                    BOOL changed = NO;
-                    if (author.length && ![r[@"author"] length]) {
+                    BOOL changed = NO, own = [r[@"code"] isEqualToString:code];   // or a reply's, in a whole thread
+                    if (own && author.length && ![r[@"author"] length]) {
                         r[@"author"] = author;
                         changed = YES;
                     }
-                    if (gotHTTPResponse && ![r[@"authorTried"] boolValue]) {
+                    if (own && gotHTTPResponse && ![r[@"authorTried"] boolValue]) {
                         r[@"authorTried"] = @YES;
+                        changed = YES;
+                    }
+                    for (NSMutableDictionary *it in r[@"items"]) {
+                        if (!author.length || ![it[@"code"] isEqualToString:code] || [it[@"author"] length]) continue;
+                        it[@"author"] = author;
                         changed = YES;
                     }
                     if (changed) TPDMSave();
@@ -360,7 +386,13 @@ static void TPDMResolveAuthor(NSString *rid, NSString *code) {
     [sRecords addObject:r];
     TPDMTrim();
     TPDMSave();
-    if ([r[@"code"] length] && ![r[@"author"] length]) TPDMResolveAuthor(rid, r[@"code"]);
+    // Authors the app didn't give, each post once (30 at most, as when the history is loaded).
+    NSMutableOrderedSet<NSString *> *unknown = [NSMutableOrderedSet orderedSet];
+    if ([r[@"code"] length] && ![r[@"author"] length]) [unknown addObject:r[@"code"]];
+    for (NSDictionary *it in stored) if ([it[@"code"] length] && ![it[@"author"] length]) [unknown addObject:it[@"code"]];
+    [unknown enumerateObjectsUsingBlock:^(NSString *code, NSUInteger i, BOOL *stop) {
+        if (i < 30) TPDMResolveAuthor(rid, code); else *stop = YES;
+    }];
     return live;
 }
 
@@ -373,7 +405,9 @@ static void TPDMResolveAuthor(NSString *rid, NSString *code) {
     for (NSInteger i = 0; i < (NSInteger)items.count; i++) {
         NSMutableDictionary *it = items[i];
         if (failedOnly && [it[@"state"] integerValue] == 2) continue;
-        if (!failedOnly) TPDMDeleteFilesOfItem(it);
+        // The copy kept from before stays until the new one is saved: the link may have expired.
+        if ([it[@"file"] length]) it[@"hadFile"] = @YES; else [it removeObjectForKey:@"hadFile"];
+        if ([it[@"state"] integerValue] == 2) it[@"wasSaved"] = @YES;
         it[@"state"] = @0;
         [live addObject:TPDMLiveItem(it, rid, i)];
     }
@@ -391,6 +425,7 @@ static void TPDMResolveAuthor(NSString *rid, NSString *code) {
 + (void)setRecord:(NSString *)rid status:(NSInteger)status {
     NSMutableDictionary *r = TPDMRecord(rid);
     if (!r) return;
+    if (status == 2 || status == 4) TPDMRestoreSaved(r);
     // A cancelled retry goes back to the failed list.
     if (status == 4 && [r[@"retried"] boolValue]) status = 2;
     if (status == 2) {
@@ -409,7 +444,7 @@ static void TPDMResolveAuthor(NSString *rid, NSString *code) {
     NSMutableDictionary *it = TPDMItem(rid, index);
     if (!it) return;
     it[@"state"] = saved ? @2 : @3;
-    if (!saved && [it[@"file"] length]) {
+    if (!saved && [it[@"file"] length] && ![it[@"hadFile"] boolValue]) {
         [NSFileManager.defaultManager removeItemAtPath:TPDMFilePath(it[@"file"]) error:nil];
         [it removeObjectForKey:@"file"];
     }
@@ -436,19 +471,22 @@ static void TPDMResolveAuthor(NSString *rid, NSString *code) {
         NSString *fileName = nil;
         if (keep) {
             fileName = [base stringByAppendingPathExtension:ext.length ? ext : (video ? @"mp4" : @"jpg")];
-            [fm removeItemAtPath:TPDMFilePath(fileName) error:nil];
-            if (![fm moveItemAtPath:staged toPath:TPDMFilePath(fileName) error:nil]) fileName = nil;
+        } else {
+            [fm removeItemAtPath:staged error:nil];
         }
-        if (!fileName) [fm removeItemAtPath:staged error:nil];
         dispatch_async(dispatch_get_main_queue(), ^{
             NSMutableDictionary *it = TPDMItem(rid, index);
             if (!it || [it[@"state"] integerValue] == 3) {
-                if (fileName) [fm removeItemAtPath:TPDMFilePath(fileName) error:nil];
+                if (fileName) [fm removeItemAtPath:staged error:nil];
+                if (!it && thumbName) [fm removeItemAtPath:TPDMThumbPath(thumbName) error:nil];   // the record is gone
                 return;
             }
             if (thumbName) { it[@"thumb"] = thumbName; [sThumbs removeObjectForKey:thumbName]; }
             if (duration > 0) it[@"duration"] = @(duration);
-            if (fileName) {
+            // rename() swaps an older copy for the new one in one step, or leaves it as it was.
+            if (fileName && rename(staged.fileSystemRepresentation, TPDMFilePath(fileName).fileSystemRepresentation) != 0) {
+                [fm removeItemAtPath:staged error:nil];
+            } else if (fileName) {
                 if ([it[@"file"] length] && ![it[@"file"] isEqualToString:fileName]) [fm removeItemAtPath:TPDMFilePath(it[@"file"]) error:nil];
                 it[@"file"] = fileName;
             }
@@ -494,6 +532,8 @@ static NSString *TPDMStagePath(NSString *ext) {
 }
 
 + (NSDictionary *)recordWithID:(NSString *)rid { return TPDMRecord(rid); }
+
++ (NSDictionary *)postForRecord:(NSString *)rid item:(NSInteger)index { return TPDMPost(TPDMRecord(rid), index); }
 
 + (NSDictionary *)existingRecordForCode:(NSString *)code {
     TPDMLoad();
@@ -596,10 +636,8 @@ static UINavigationController *TPDMNav(UIViewController *root) {
     nav.navigationBar.standardAppearance = ap;
     nav.navigationBar.scrollEdgeAppearance = ap;
     nav.navigationBar.compactAppearance = ap;
-    if (@available(iOS 15.0, *)) {
-        nav.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-        nav.sheetPresentationController.prefersGrabberVisible = YES;
-    }
+    nav.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
+    nav.sheetPresentationController.prefersGrabberVisible = YES;
     return nav;
 }
 
@@ -662,8 +700,16 @@ static NSInteger TPDMCount(NSDictionary *r, NSInteger state) {
     return n;
 }
 
-static NSString *TPDMTitle(NSDictionary *r) {
-    if ([r[@"author"] length]) return [@"@" stringByAppendingString:r[@"author"]];
+// A whole thread can have several authors: "@a, @b, @c +2" with up to 3 shown, "@a +4" with 1.
+static NSString *TPDMTitle(NSDictionary *r, NSUInteger shown) {
+    NSMutableOrderedSet<NSString *> *names = [NSMutableOrderedSet orderedSet];
+    for (NSInteger i = 0; i < (NSInteger)[r[@"items"] count]; i++) {
+        NSString *author = TPDMPost(r, i)[@"author"];
+        if (author) [names addObject:[@"@" stringByAppendingString:author]];
+    }
+    if (names.count > shown)
+        return [NSString stringWithFormat:@"%@ +%lu", [[names.array subarrayWithRange:NSMakeRange(0, shown)] componentsJoinedByString:@", "], (unsigned long)(names.count - shown)];
+    if (names.count) return [names.array componentsJoinedByString:@", "];
     if ([r[@"kind"] isEqualToString:@"avatar"]) return TPL(@"Profile Picture");
     if ([r[@"kind"] isEqualToString:@"cover"]) return TPL(@"Cover Photo");
     if ([r[@"code"] length]) return [NSString stringWithFormat:TPL(@"Post %@"), r[@"code"]];
@@ -740,9 +786,12 @@ static UILabel *TPDMDurationBadge(void) {
         [_thumb addSubview:_duration];
         _titleLabel = [UILabel new];
         _titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
+        _titleLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;   // keeps the "+4" after a long name
         _subLabel = [UILabel new];
         _subLabel.font = [UIFont systemFontOfSize:13];
         _subLabel.textColor = UIColor.secondaryLabelColor;
+        _subLabel.adjustsFontSizeToFitWidth = YES;
+        _subLabel.minimumScaleFactor = 0.8;
         _statusLabel = [UILabel new];
         _statusLabel.font = [UIFont monospacedDigitSystemFontOfSize:13 weight:UIFontWeightSemibold];
         _statusLabel.textAlignment = NSTextAlignmentRight;
@@ -768,11 +817,10 @@ static UILabel *TPDMDurationBadge(void) {
     _more.frame = CGRectMake(b.size.width - 44, (b.size.height - 44) / 2, 40, 44);
     CGFloat right = b.size.width - 44;
     CGFloat tx = x + s + 12, sw = [_statusLabel sizeThatFits:CGSizeMake(140, 20)].width;
-    _statusLabel.frame = CGRectMake(right - 2 - sw, 0, sw, 20);
-    _statusLabel.center = CGPointMake(_statusLabel.center.x, _bar.hidden ? b.size.height / 2 : b.size.height / 2 - 8);
-    CGFloat tw = CGRectGetMinX(_statusLabel.frame) - 8 - tx;
-    _titleLabel.frame = CGRectMake(tx, b.size.height / 2 - 21, tw, 21);
-    _subLabel.frame = CGRectMake(tx, b.size.height / 2 + 1, _bar.hidden ? right - 2 - tx : tw, 18);
+    // The status shares the title's line, so the line below it has the whole width.
+    _statusLabel.frame = CGRectMake(right - 2 - sw, b.size.height / 2 - 21, sw, 21);
+    _titleLabel.frame = CGRectMake(tx, b.size.height / 2 - 21, CGRectGetMinX(_statusLabel.frame) - 8 - tx, 21);
+    _subLabel.frame = CGRectMake(tx, b.size.height / 2 + 1, right - 2 - tx, 18);
     if (!_bar.hidden) _bar.frame = CGRectMake(tx, b.size.height - 9, right - 2 - tx, 4);
 }
 @end
@@ -870,7 +918,7 @@ static UILabel *TPDMDurationBadge(void) {
 
 @implementation TPDMLibraryViewController {
     NSArray<NSDictionary *> *_files;
-    NSInteger _previewStart;
+    NSArray<NSDictionary *> *_previewFiles;   // as they were when the preview opened: the list may change under it
 }
 
 - (instancetype)init {
@@ -971,16 +1019,16 @@ static UILabel *TPDMDurationBadge(void) {
 }
 
 - (void)collectionView:(UICollectionView *)cv didSelectItemAtIndexPath:(NSIndexPath *)ip {
-    _previewStart = ip.item;
+    _previewFiles = _files;
     QLPreviewController *q = [QLPreviewController new];
     q.dataSource = self;
     q.currentPreviewItemIndex = ip.item;
     [self presentViewController:q animated:YES completion:nil];
 }
 
-- (NSInteger)numberOfPreviewItemsInPreviewController:(QLPreviewController *)c { return _files.count; }
+- (NSInteger)numberOfPreviewItemsInPreviewController:(QLPreviewController *)c { return _previewFiles.count; }
 - (id<QLPreviewItem>)previewController:(QLPreviewController *)c previewItemAtIndex:(NSInteger)i {
-    return [NSURL fileURLWithPath:_files[i][@"path"]];
+    return [NSURL fileURLWithPath:_previewFiles[i][@"path"]];
 }
 
 - (void)saveToPhotos:(NSDictionary *)f {
@@ -1032,7 +1080,7 @@ static UILabel *TPDMDurationBadge(void) {
 
 - (UIContextMenuConfiguration *)collectionView:(UICollectionView *)cv contextMenuConfigurationForItemAtIndexPath:(NSIndexPath *)ip point:(CGPoint)p {
     NSDictionary *f = _files[ip.item];
-    NSDictionary *r = [TPDownloadStore recordWithID:f[@"record"]];
+    NSDictionary *r = [TPDownloadStore postForRecord:f[@"record"] item:[f[@"item"] integerValue]];
     __weak typeof(self) weak = self;
     return [UIContextMenuConfiguration configurationWithIdentifier:nil previewProvider:nil actionProvider:^UIMenu *(NSArray *s) {
         NSMutableArray *acts = [NSMutableArray array];
@@ -1163,7 +1211,7 @@ static NSString *TPDMPostURLStringForRecord(NSDictionary *r) {
 
 - (void)filterChanged:(UISegmentedControl *)seg {
     _filterMode = seg.selectedSegmentIndex;
-    [self reload];
+    [self filterDidChange];
 }
 
 - (void)searchBarTextDidBeginEditing:(UISearchBar *)bar { [bar setShowsCancelButton:YES animated:YES]; }
@@ -1181,15 +1229,19 @@ static NSString *TPDMPostURLStringForRecord(NSDictionary *r) {
     if ([q hasPrefix:@"@"]) q = [q substringFromIndex:1];
     if ([q isEqualToString:_searchQuery ?: @""]) return;
     _searchQuery = q;
-    [self reload];
+    [self filterDidChange];
+}
+
+- (void)filterDidChange {
+    if (_reordering) [self endEditingQueue]; else [self reload];
 }
 
 - (BOOL)recordMatchesFilter:(NSDictionary *)r isFailed:(BOOL)isFailed {
     if (_searchQuery.length) {
-        NSString *author = r[@"author"] ?: @"";
-        NSString *code = r[@"code"] ?: @"";
-        BOOL hit = ([author rangeOfString:_searchQuery options:NSCaseInsensitiveSearch].location != NSNotFound) ||
-                   ([code rangeOfString:_searchQuery options:NSCaseInsensitiveSearch].location != NSNotFound);
+        BOOL hit = NO;
+        for (NSDictionary *post in [@[r] arrayByAddingObjectsFromArray:r[@"items"] ?: @[]])
+            for (NSString *text in @[post[@"author"] ?: @"", post[@"code"] ?: @""])
+                if ([text rangeOfString:_searchQuery options:NSCaseInsensitiveSearch].location != NSNotFound) hit = YES;
         if (!hit) return NO;
     }
     if (_filterMode == 3) return isFailed;
@@ -1207,21 +1259,18 @@ static NSString *TPDMPostURLStringForRecord(NSDictionary *r) {
     if (_moving) return;
     NSArray *activeIDs = [TPDownloader activeRecordIDs];
     NSArray *queuedIDs = [TPDownloader queuedRecordIDs];
-    // While reordering, leave the table alone unless the queue itself changed.
-    if (_reordering) {
-        NSMutableArray *shown = [NSMutableArray array];
-        for (NSDictionary *r in _queue) [shown addObject:r[@"id"]];
-        if ([shown isEqualToArray:queuedIDs]) return;
+    NSMutableArray *queue = [NSMutableArray array];
+    for (NSString *rid in queuedIDs) {
+        NSDictionary *r = [TPDownloadStore recordWithID:rid];
+        if (r && [self recordMatchesFilter:r isFailed:NO]) [queue addObject:r];
     }
-    NSMutableArray *queue = [NSMutableArray array], *failed = [NSMutableArray array], *history = [NSMutableArray array];
+    // While reordering, leave the table alone unless the queued rows shown changed.
+    if (_reordering && [[_queue valueForKey:@"id"] isEqualToArray:[queue valueForKey:@"id"]]) return;
+    NSMutableArray *failed = [NSMutableArray array], *history = [NSMutableArray array];
     NSMutableArray *active = [NSMutableArray array];
     for (NSString *rid in activeIDs) {
         NSDictionary *r = [TPDownloadStore recordWithID:rid];
         if (r && [self recordMatchesFilter:r isFailed:NO]) [active addObject:r];
-    }
-    for (NSString *rid in queuedIDs) {
-        NSDictionary *r = [TPDownloadStore recordWithID:rid];
-        if (r && [self recordMatchesFilter:r isFailed:NO]) [queue addObject:r];
     }
     for (NSDictionary *r in [TPDownloadStore records]) {
         NSInteger st = [r[@"status"] integerValue];
@@ -1334,7 +1383,12 @@ static NSString *TPDMPostURLStringForRecord(NSDictionary *r) {
     NSUInteger s = [_sections indexOfObject:@(TPDMSecActive)];
     NSUInteger row = NSNotFound;
     for (NSUInteger i = 0; i < _active.count; i++) if ([_active[i][@"id"] isEqualToString:rid]) row = i;
-    if (s == NSNotFound || row == NSNotFound) { [self reload]; return; }   // a download that just started
+    if (s == NSNotFound || row == NSNotFound) {
+        // A download that just started, unless the search or filter leaves it out.
+        NSDictionary *r = [TPDownloadStore recordWithID:rid];
+        if (r && [self recordMatchesFilter:r isFailed:NO]) [self reload];
+        return;
+    }
     TPDMRecordCell *c = (TPDMRecordCell *)[self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)row inSection:(NSInteger)s]];
     if (![c isKindOfClass:[TPDMRecordCell class]]) return;
     // Only the progress parts: leave the ⋯ menu alone so an open menu stays open.
@@ -1356,7 +1410,6 @@ static NSString *TPDMPostURLStringForRecord(NSDictionary *r) {
         case TPDMSecActive: return _active ?: @[];
         case TPDMSecQueue: return _queue;
         case TPDMSecFailed: return _failed;
-        case TPDMSecHistory: return _history;
         default: return @[];
     }
 }
@@ -1431,7 +1484,7 @@ static NSString *TPDMPostURLStringForRecord(NSDictionary *r) {
     c.duration.hidden = !(t && total > 0);
     c.duration.text = total > 0 ? TPDMDurationText(total) : nil;
     c.badge.hidden = !(t && anyVideo) || total > 0;
-    c.titleLabel.text = TPDMTitle(r);
+    c.titleLabel.text = TPDMTitle(r, 1);
     BOOL titled = [r[@"author"] length] || [r[@"code"] length] || [r[@"kind"] isEqualToString:@"avatar"] || [r[@"kind"] isEqualToString:@"cover"];
     // History rows sit under a day heading, so the time alone is enough.
     NSString *when = sec == TPDMSecHistory ? TPDMTimeText(r[@"date"]) : TPDMDateText(r[@"date"]);
@@ -1512,7 +1565,7 @@ static NSString *TPDMPostURLStringForRecord(NSDictionary *r) {
         else [normal addObject:x];
     }
     if (danger.count) [normal addObject:[UIMenu menuWithTitle:@"" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:danger]];
-    return [UIMenu menuWithTitle:TPDMTitle(r) children:normal];
+    return [UIMenu menuWithTitle:TPDMTitle(r, 3) children:normal];
 }
 
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
@@ -1520,7 +1573,7 @@ static NSString *TPDMPostURLStringForRecord(NSDictionary *r) {
     TPDMSection sec = [self secAt:ip.section];
     if (sec == TPDMSecLibrary) { [self.navigationController pushViewController:[TPDMLibraryViewController new] animated:YES]; return; }
     NSDictionary *r = [self rowsAt:ip.section][ip.row];
-    UIAlertController *a = [UIAlertController alertControllerWithTitle:TPDMTitle(r) message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:TPDMTitle(r, 3) message:nil preferredStyle:UIAlertControllerStyleActionSheet];
     for (NSArray *x in [self actionsFor:r section:sec]) {
         void (^block)(void) = x[3];
         [a addAction:[UIAlertAction actionWithTitle:x[0] style:[x[2] boolValue] ? UIAlertActionStyleDestructive : UIAlertActionStyleDefault
@@ -1572,8 +1625,10 @@ static NSString *TPDMPostURLStringForRecord(NSDictionary *r) {
     return to;
 }
 - (void)tableView:(UITableView *)tv moveRowAtIndexPath:(NSIndexPath *)from toIndexPath:(NSIndexPath *)to {
+    if (from.row == to.row) return;
     _moving = YES;
-    [TPDownloader moveQueuedRecordFrom:from.row to:to.row];
+    // By record, not by row: with a search or filter on, the rows aren't the whole queue.
+    [TPDownloader moveQueuedRecord:_queue[from.row][@"id"] nextTo:_queue[to.row][@"id"] after:to.row > from.row];
     _moving = NO;
     NSMutableArray *q = [_queue mutableCopy];
     id x = q[from.row];

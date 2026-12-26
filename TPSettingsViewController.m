@@ -2,6 +2,7 @@
 #import <objc/runtime.h>
 #import "TPPrefs.h"
 #import "TPDownloader.h"
+#import "TPCapsule.h"
 #import "TPLocalization.h"
 #import "TPHUD.h"
 #import "TPUI.h"
@@ -18,6 +19,7 @@
 #import "TPLog.h"
 #import "TPSideloadFix.h"
 #import "TPFont.h"
+#import "TPGlass.h"
 
 extern NSString *TPAnalyticsLogReport(void);
 static NSString *const kTPDonateURL = @"https://ko-fi.com/mumuisdog";
@@ -306,9 +308,8 @@ static BOOL TPConditionMet(NSArray *cond);
 @property (nonatomic, readonly) UILabel *textLabel;
 @property (nonatomic, readonly) UILabel *captionLabel;   // "Preview" unless changed
 + (instancetype)attachTo:(UITableView *)tv font:(UIFont *)font;
-+ (instancetype)attachTo:(UITableView *)tv font:(UIFont *)font height:(CGFloat)height;
 - (void)follow:(UIScrollView *)sv;
-// Grows or shrinks to fit the text label's whole text (at least the height it was attached with).
+// Grows or shrinks to fit the text label's whole text (at least its height when attached).
 - (void)fitTextIn:(UITableView *)tv;
 @end
 
@@ -317,9 +318,8 @@ static BOOL TPConditionMet(NSArray *cond);
     CGFloat _height, _minHeight;
 }
 
-+ (instancetype)attachTo:(UITableView *)tv font:(UIFont *)font { return [self attachTo:tv font:font height:92]; }
-
-+ (instancetype)attachTo:(UITableView *)tv font:(UIFont *)font height:(CGFloat)height {
++ (instancetype)attachTo:(UITableView *)tv font:(UIFont *)font {
+    const CGFloat height = 92;
     TPPinnedPreview *v = [[TPPinnedPreview alloc] initWithFrame:CGRectMake(0, 0, tv.bounds.size.width, height)];
     v->_height = v->_minHeight = height;
     v.textLabel.font = font;
@@ -768,13 +768,6 @@ static NSArray<NSArray<NSString *> *> *TPRegexExamples(void) {
     ];
 }
 
-static NSString *TPRegexError(NSString *rule) {
-    if (!([rule hasPrefix:@"/"] && [rule hasSuffix:@"/"] && rule.length > 2)) return nil;
-    NSError *err = nil;
-    [NSRegularExpression regularExpressionWithPattern:[rule substringWithRange:NSMakeRange(1, rule.length - 2)] options:0 error:&err];
-    return err ? rule : nil;
-}
-
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tv { return 2; }
 
 - (NSString *)tableView:(UITableView *)tv titleForHeaderInSection:(NSInteger)s {
@@ -794,6 +787,7 @@ static NSString *TPRegexError(NSString *rule) {
     NSString *rule = TPL(TPRegexExamples()[ip.row][0]);
     if ([_rules containsObject:rule]) { [TPHUD toast:TPL(@"Already added")]; return; }
     [_rules insertObject:rule atIndex:0];
+    [TPPrefs setExpiry:nil forMutedRule:rule];   // it may have been a temporary mute that ran out
     [self saveRules];
     [tv reloadData];
     [TPUI hapticLight];
@@ -826,8 +820,7 @@ static NSString *TPRegexError(NSString *rule) {
     if (!val.length) return;
     BOOL added = NO;
     for (NSString *t in [TPPrefs parseMutedRules:val]) {
-        NSString *bad = TPRegexError(t);
-        if (bad) { [TPHUD toast:[NSString stringWithFormat:TPL(@"Invalid regex: %@"), bad]]; continue; }
+        if ([TPPrefs isInvalidRegexRule:t]) { [TPHUD toast:[NSString stringWithFormat:TPL(@"Invalid regex: %@"), t]]; continue; }
         if (![_rules containsObject:t]) [_rules insertObject:t atIndex:0];
         // Adding an existing rule again sets its new time limit.
         [TPPrefs setExpiry:secs > 0 ? [NSDate dateWithTimeIntervalSinceNow:secs] : nil forMutedRule:t];
@@ -923,6 +916,44 @@ static void TPQuitToHomeScreen(void) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ exit(0); });
 }
 
+// Closing Threads ends the downloads running and waiting, so anything that offers to close it says so.
+static BOOL TPDownloadsUnfinished(void) {
+    return [TPCapsule anyWorking] || [TPDownloader activeRecordIDs].count || [TPDownloader queuedRecordIDs].count;
+}
+static NSString *TPWithDownloadWarning(NSString *message) {
+    if (!TPDownloadsUnfinished()) return message;
+    return [message stringByAppendingFormat:@"\n\n%@", TPL(@"Downloads that haven't finished will stop. Download them again after reopening Threads.")];
+}
+
+// Asks whether to restart Threads now. An alert shown while the file picker or another alert is
+// still closing would be lost, so it waits for that first (2 seconds at most).
+static void TPAskRestartAfter(UIViewController *host, NSString *message, NSInteger tries) {
+    if (host.presentedViewController && tries > 0) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            TPAskRestartAfter(host, message, tries - 1);
+        });
+        return;
+    }
+    UIAlertController *a = [UIAlertController alertControllerWithTitle:TPL(@"Restart Threads to Apply?")
+        message:TPWithDownloadWarning(message) preferredStyle:UIAlertControllerStyleAlert];
+    [a addAction:[UIAlertAction actionWithTitle:TPL(@"Later") style:UIAlertActionStyleCancel handler:nil]];
+    [a addAction:[UIAlertAction actionWithTitle:TPL(@"Restart Now") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+        [[TPPrefs defaults] synchronize];
+        TPQuitToHomeScreen();
+    }]];
+    // The page may have been closed while waiting.
+    UIViewController *from = host.view.window && !host.presentedViewController ? host : TPTopViewController();
+    [from presentViewController:a animated:YES completion:nil];
+}
+
+static void TPAskRestart(UIViewController *host, NSString *message) { TPAskRestartAfter(host, message, 20); }
+
+// After a reset or an import: most settings apply right away, but the font, text size and the times
+// on posts already loaded only change at the next launch.
+static NSString *TPSettingsRestartMessage(void) {
+    return TPL(@"Threads closes; changes such as the font and post times fully apply when you open it again.");
+}
+
 // "Font": the system font, imported font files, or one of iOS's families, each listed in its own
 // font. The choice applies after Threads restarts.
 @interface TPFontPickerViewController : UITableViewController <UIDocumentPickerDelegate, UISearchResultsUpdating>
@@ -955,7 +986,7 @@ enum { kTPFSDefault, kTPFSSize, kTPFSImported, kTPFSSystem, kTPFSCount };
     self.navigationItem.searchController = _search;
     self.navigationItem.hidesSearchBarWhenScrolling = YES;
     // The whole sample, however many lines it takes in the chosen font and size.
-    _pin = [TPPinnedPreview attachTo:self.tableView font:[UIFont systemFontOfSize:15] height:92];
+    _pin = [TPPinnedPreview attachTo:self.tableView font:[UIFont systemFontOfSize:15]];
     _pin.textLabel.adjustsFontSizeToFitWidth = NO;
     _pin.textLabel.numberOfLines = 0;
     _pin.textLabel.lineBreakMode = NSLineBreakByWordWrapping;
@@ -1094,6 +1125,8 @@ enum { kTPFSDefault, kTPFSSize, kTPFSImported, kTPFSSystem, kTPFSCount };
     [tv deselectRowAtIndexPath:ip animated:YES];
     if (ip.section == kTPFSSize) {
         if (ip.row == 1) {
+            // Closes right away, unless that would cut off a download.
+            if (TPDownloadsUnfinished()) { TPAskRestart(self, TPSettingsRestartMessage()); return; }
             [[TPPrefs defaults] synchronize];
             TPQuitToHomeScreen();
         }
@@ -1120,14 +1153,7 @@ enum { kTPFSDefault, kTPFSSize, kTPFSImported, kTPFSSystem, kTPFSCount };
 }
 
 - (void)askRestart {
-    UIAlertController *a = [UIAlertController alertControllerWithTitle:TPL(@"Restart Threads to Apply?")
-        message:TPL(@"Threads closes; the new font is used when you open it again.") preferredStyle:UIAlertControllerStyleAlert];
-    [a addAction:[UIAlertAction actionWithTitle:TPL(@"Later") style:UIAlertActionStyleCancel handler:nil]];
-    [a addAction:[UIAlertAction actionWithTitle:TPL(@"Restart Now") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
-        [[TPPrefs defaults] synchronize];
-        TPQuitToHomeScreen();
-    }]];
-    [self presentViewController:a animated:YES completion:nil];
+    TPAskRestart(self, TPL(@"Threads closes; the new font is used when you open it again."));
 }
 
 // Text Size: a slider in 5% steps, shown while dragging and saved when the finger lifts.
@@ -1282,7 +1308,6 @@ enum { kTPFSDefault, kTPFSSize, kTPFSImported, kTPFSSystem, kTPFSCount };
 @end
 
 @interface TPSettingsViewController () <UIDocumentPickerDelegate, UISearchBarDelegate>
-- (void)refreshCacheSize;
 @end
 
 @implementation TPSettingsViewController {
@@ -1322,14 +1347,24 @@ static NSString *TPCategoryIcon(NSString *header) {
     return m[header] ?: @"circle";
 }
 
-static UIImage *TPSquareIconWith(NSString *symbol, UIColor *bg, UIColor *fg);
-static UIImage *TPSquareIcon(NSString *symbol, UIColor *bg) { return TPSquareIconWith(symbol, bg, UIColor.whiteColor); }
+// For options that don't apply to this iOS version: gone from the page, the search and the counts.
+static NSArray<NSDictionary *> *TPSectionsWithoutKey(NSArray<NSDictionary *> *sections, NSString *key) {
+    NSMutableArray *out = [NSMutableArray array];
+    for (NSDictionary *sec in sections) {
+        NSMutableDictionary *copy = [sec mutableCopy];
+        copy[@"rows"] = [sec[@"rows"] filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *row, NSDictionary *b) {
+            return ![row[@"key"] isEqual:key];
+        }]];
+        [out addObject:copy];
+    }
+    return out;
+}
 
-static UIImage *TPSquareIconWith(NSString *symbol, UIColor *bg, UIColor *fg) {
+static UIImage *TPSquareIcon(NSString *symbol, UIColor *bg) {
     CGFloat d = 30;
     UIImage *glyph = [[UIImage systemImageNamed:symbol withConfiguration:
                        [UIImageSymbolConfiguration configurationWithPointSize:15 weight:UIImageSymbolWeightSemibold]]
-                      imageWithTintColor:fg renderingMode:UIImageRenderingModeAlwaysOriginal];
+                      imageWithTintColor:UIColor.whiteColor renderingMode:UIImageRenderingModeAlwaysOriginal];
     UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(d, d)];
     return [r imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
         [bg setFill];
@@ -1382,7 +1417,10 @@ static UIImage *TPSquareIconWith(NSString *symbol, UIColor *bg, UIColor *fg) {
     });
 }
 
-+ (void)present {
++ (void)present { [self presentThen:nil]; }
+
+// done runs once the settings are on screen.
++ (void)presentThen:(void (^)(UIViewController *settings))done {
     dispatch_async(dispatch_get_main_queue(), ^{
         UIViewController *top = TPTopViewController();
         if (!top) return;
@@ -1402,11 +1440,9 @@ static UIImage *TPSquareIconWith(NSString *symbol, UIColor *bg, UIColor *fg) {
         nav.navigationBar.standardAppearance = ap;
         nav.navigationBar.scrollEdgeAppearance = ap;
         nav.navigationBar.compactAppearance = ap;
-        if (@available(iOS 15.0, *)) {
-            nav.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-            nav.sheetPresentationController.prefersGrabberVisible = YES;
-        }
-        [top presentViewController:nav animated:YES completion:nil];
+        nav.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
+        nav.sheetPresentationController.prefersGrabberVisible = YES;
+        [top presentViewController:nav animated:YES completion:^{ if (done) done(vc); }];
     });
 }
 
@@ -1473,7 +1509,7 @@ static UIImage *TPSquareIconWith(NSString *symbol, UIColor *bg, UIColor *fg) {
                @{ @"type": @"switch", @"group": @"Download Options", @"key": TPKeyKeepDownloadCopies, @"title": @"Keep Copies in ThreadsPulse",
                   @"detail": @"Downloaded files are also kept here, so you can preview, share or save them again. Uses storage on your iPhone.",
                   @"icon": @"externaldrive" },
-               @{ @"type": @"segment", @"group": @"Download Options", @"key": TPKeyDownloadHistoryLimit, @"title": @"History Retention", @"detail": @"",
+               @{ @"type": @"segment", @"group": @"Download Options", @"key": TPKeyDownloadHistoryLimit, @"title": @"History Retention",
                   @"icon": @"clock.arrow.circlepath",
                   @"segments": @[@"Unlimited", @"50 Items", @"100 Items", @"30 Days"],
                   @"note": @"Automatically cleans oldest download history, thumbnails & copies kept in ThreadsPulse. Never deletes files saved in Photos." },
@@ -1488,11 +1524,11 @@ static UIImage *TPSquareIconWith(NSString *symbol, UIColor *bg, UIColor *fg) {
                @{ @"type": @"switch", @"group": @"Saved Files", @"key": TPKeyPostDate, @"title": @"Use Post Time as Date",
                   @"detail": @"Photos and videos are dated when the post was published, so they sort by post time in Photos",
                   @"icon": @"calendar" },
-               @{ @"type": @"segment", @"group": @"Video Downloads", @"key": TPKeyVideoQuality, @"title": @"Video Quality", @"detail": @"",
+               @{ @"type": @"segment", @"group": @"Video Downloads", @"key": TPKeyVideoQuality, @"title": @"Video Quality",
                   @"icon": @"film",
                   @"segments": @[@"Highest", @"720p", @"Ask"],
                   @"note": @"Highest downloads videos at up to 1080p; some videos are converted on the device, which takes a few seconds. 720p is the fastest and needs no conversion." },
-               @{ @"type": @"segment", @"group": @"Video Downloads", @"key": TPKeyVideoFormat, @"title": @"Video Format", @"detail": @"",
+               @{ @"type": @"segment", @"group": @"Video Downloads", @"key": TPKeyVideoFormat, @"title": @"Video Format",
                   @"icon": @"sparkles.tv",
                   @"segments": @[@"Keep HDR", @"Compatible"], @"showIf": @[TPKeyVideoQuality, @1, @"!="],
                   @"note": @"Keep HDR preserves the original brightness and color. Compatible converts to H.264 (SDR), suited to sharing on LINE, Windows or older devices." },
@@ -1515,11 +1551,11 @@ static UIImage *TPSquareIconWith(NSString *symbol, UIColor *bg, UIColor *fg) {
                @{ @"type": @"switch", @"key": TPKeyShowVideoTime, @"title": @"Show Video Time",
                   @"detail": @"Shows the current time and length above the progress bar of a video",
                   @"icon": @"timer" },
-               @{ @"type": @"segment", @"key": TPKeyVideoTimeStyle, @"title": @"Time Style", @"detail": @"",
+               @{ @"type": @"segment", @"key": TPKeyVideoTimeStyle, @"title": @"Time Style",
                   @"icon": @"textformat.123",
                   @"segments": @[@"Left", @"Right", @"Remaining", @"Split"], @"showIf": @[TPKeyShowVideoTime, @1],
                   @"note": @"Left and Right show 0:12 / 1:30 on that side; Remaining shows -1:18 on the right; Split shows 0:12 on the left and 1:30 on the right" },
-               @{ @"type": @"segment", @"key": TPKeyPlaySpeed, @"title": @"Default Playback Speed", @"detail": @"",
+               @{ @"type": @"segment", @"key": TPKeyPlaySpeed, @"title": @"Default Playback Speed",
                   @"icon": @"speedometer",
                   @"segments": @[@"1x", @"1.25x", @"1.5x", @"2x"] },
            ]},
@@ -1529,7 +1565,7 @@ static UIImage *TPSquareIconWith(NSString *symbol, UIColor *bg, UIColor *fg) {
                @{ @"type": @"switch", @"key": TPKeyKeepFeed, @"title": @"Keep Feed Position",
                   @"detail": @"Coming back from the background won't refresh the home feed, jump to the top or switch tabs",
                   @"icon": @"pin" },
-               @{ @"type": @"segment", @"key": TPKeyKeepFeedLimit, @"title": @"Keep For", @"detail": @"",
+               @{ @"type": @"segment", @"key": TPKeyKeepFeedLimit, @"title": @"Keep For",
                   @"icon": @"timer",
                   @"segments": @[@"10 min", @"30 min", @"No Limit"], @"showIf": @[TPKeyKeepFeed, @1],
                   @"note": @"Come back within this time to keep your place; after that, the feed refreshes as usual" },
@@ -1621,10 +1657,10 @@ static UIImage *TPSquareIconWith(NSString *symbol, UIColor *bg, UIColor *fg) {
                @{ @"type": @"switch", @"key": TPKeyClipboardLinks, @"title": @"Detect Copied Links",
                   @"detail": @"When you come back or switch accounts, detect a copied Threads link and open it",
                   @"icon": @"doc.on.clipboard" },
-               @{ @"type": @"segment", @"key": TPKeyClipboardMode, @"title": @"When a Link Is Found", @"detail": @"",
+               @{ @"type": @"segment", @"key": TPKeyClipboardMode, @"title": @"When a Link Is Found",
                   @"icon": @"hand.tap",
                   @"segments": @[@"Ask", @"Auto-open"], @"showIf": @[TPKeyClipboardLinks, @1] },
-               @{ @"type": @"segment", @"key": TPKeyBannerPosition, @"title": @"Prompt Position", @"detail": @"",
+               @{ @"type": @"segment", @"key": TPKeyBannerPosition, @"title": @"Prompt Position",
                   @"icon": @"arrow.up.arrow.down",
                   @"segments": @[@"Top", @"Middle", @"Bottom"], @"showIf": @[@[TPKeyClipboardLinks, @1], @[TPKeyClipboardMode, @0]] },
                @{ @"type": @"switch", @"key": TPKeyExternalBrowser, @"title": @"Open Links in External Browser",
@@ -1654,13 +1690,16 @@ static UIImage *TPSquareIconWith(NSString *symbol, UIColor *bg, UIColor *fg) {
                @{ @"type": @"switch", @"key": TPKeyConfirmLike, @"title": @"Like Confirmation",
                   @"detail": @"Ask before a like is sent, to prevent accidental taps. Removing a like won't ask.",
                   @"icon": @"heart" },
-               @{ @"type": @"action", @"action": @"timeFormat", @"title": @"Post Time Format", @"detail": @"",
+               @{ @"type": @"action", @"action": @"timeFormat", @"title": @"Post Time Format",
                   @"icon": @"clock" },
-               @{ @"type": @"action", @"action": @"font", @"title": @"Font", @"detail": @"",
+               @{ @"type": @"action", @"action": @"font", @"title": @"Font",
                   @"icon": @"textformat.size" },
                @{ @"type": @"switch", @"key": TPKeyPinTabBar, @"title": @"Keep Tab Bar Visible",
                   @"detail": @"Scrolling won't hide the tab bar at the bottom; it always stays on screen",
                   @"icon": @"dock.rectangle" },
+               @{ @"type": @"switch", @"key": TPKeyGlass, @"title": @"Liquid Glass Tab Bar",
+                  @"detail": @"Makes the tab bar and the floating + button see-through, like on iOS 26",
+                  @"icon": @"drop" },
                @{ @"type": @"switch", @"key": TPKeySkipLaunchAnimation, @"title": @"Skip Launch Animation",
                   @"detail": @"Hide the Threads logo animation when the app opens",
                   @"icon": @"sparkles" },
@@ -1674,9 +1713,9 @@ static UIImage *TPSquareIconWith(NSString *symbol, UIColor *bg, UIColor *fg) {
         @{ @"header": @"Backup",
            @"footer": @"Export your settings to a file, and import it after reinstalling or on another device.",
            @"rows": @[
-               @{ @"type": @"action", @"action": @"export", @"title": @"Export Settings", @"detail": @"",
+               @{ @"type": @"action", @"action": @"export", @"title": @"Export Settings",
                   @"icon": @"square.and.arrow.up" },
-               @{ @"type": @"action", @"action": @"import", @"title": @"Import Settings", @"detail": @"",
+               @{ @"type": @"action", @"action": @"import", @"title": @"Import Settings",
                   @"icon": @"square.and.arrow.down" },
                @{ @"type": @"caption", @"title": @"Also Include When Exporting" },
                @{ @"type": @"switch", @"key": TPKeyBackupMutedRules, @"title": @"Muted Rules",
@@ -1718,11 +1757,11 @@ static UIImage *TPSquareIconWith(NSString *symbol, UIColor *bg, UIColor *fg) {
                @{ @"type": @"info", @"group": @"Environment", @"title": @"Bundle ID", @"value": TPAboutRows()[2][1], @"icon": @"shippingbox" },
                @{ @"type": @"info", @"group": @"Environment", @"title": @"Device", @"value": TPAboutRows()[4][1], @"icon": @"iphone" },
                @{ @"type": @"info", @"group": @"Environment", @"title": @"iOS Version", @"value": TPAboutRows()[3][1], @"icon": @"gear" },
-               @{ @"type": @"action", @"group": @"Environment", @"action": @"copyAbout", @"title": @"Copy All Info", @"detail": @"",
+               @{ @"type": @"action", @"group": @"Environment", @"action": @"copyAbout", @"title": @"Copy All Info",
                   @"icon": @"doc.on.doc" },
-               @{ @"type": @"action", @"group": @"Environment", @"action": @"debugLog", @"title": @"Debug Log", @"detail": @"",
+               @{ @"type": @"action", @"group": @"Environment", @"action": @"debugLog", @"title": @"Debug Log",
                   @"icon": @"doc.text.magnifyingglass" },
-               @{ @"type": @"action", @"group": @"Links", @"action": @"checkUpdate", @"title": @"Check for Updates", @"detail": @"",
+               @{ @"type": @"action", @"group": @"Links", @"action": @"checkUpdate", @"title": @"Check for Updates",
                   @"icon": @"arrow.down.circle" },
                @{ @"type": @"weblink", @"group": @"Links", @"url": kTPRepoURL, @"title": @"Source Code on GitHub", @"icon": @"chevron.left.forwardslash.chevron.right" },
                @{ @"type": @"weblink", @"group": @"Links", @"action": @"report", @"title": @"Report a Problem", @"icon": @"exclamationmark.bubble" },
@@ -1737,6 +1776,7 @@ static UIImage *TPSquareIconWith(NSString *symbol, UIColor *bg, UIColor *fg) {
                   @"icon": @"cup.and.saucer" },
            ]},
     ];
+    if (!TPGlassSupported()) _sections = TPSectionsWithoutKey(_sections, TPKeyGlass);
     _allSections = _sections;
     if (self.isRoot) {
         _searchBar = [UISearchBar new];
@@ -2194,12 +2234,12 @@ static NSArray<NSArray<NSString *> *> *TPAboutRows(void) {
     NSDictionary *info = NSBundle.mainBundle.infoDictionary;
     NSString *ver = info[@"CFBundleShortVersionString"] ?: @"?", *build = info[@"CFBundleVersion"];
     NSString *threads = build.length && ![build isEqualToString:ver] ? [NSString stringWithFormat:@"%@ (%@)", ver, build] : ver;
-    return @[ @[@"Plugin Version", TP_VERSION, @"waveform.path.ecg"],
-              @[@"Threads Version", threads, @"at"],
-              @[@"Bundle ID", NSBundle.mainBundle.bundleIdentifier ?: @"?", @"shippingbox"],
-              @[@"iOS Version", TPOSVersionWithBuild(), @"gear"],
-              @[@"Device", TPDeviceModel(), @"iphone"],
-              @[@"Font", [NSString stringWithFormat:@"%@ · %ld%%", [TPFont activeDisplayName] ?: @"System", (long)[TPFont activeScale]], @"textformat.size"] ];
+    return @[ @[@"Plugin Version", TP_VERSION],
+              @[@"Threads Version", threads],
+              @[@"Bundle ID", NSBundle.mainBundle.bundleIdentifier ?: @"?"],
+              @[@"iOS Version", TPOSVersionWithBuild()],
+              @[@"Device", TPDeviceModel()],
+              @[@"Font", [NSString stringWithFormat:@"%@ · %ld%%", [TPFont activeDisplayName] ?: @"System", (long)[TPFont activeScale]]] ];
 }
 
 - (void)copyAbout:(id)sender {
@@ -2292,6 +2332,7 @@ static NSArray<NSArray<NSString *> *> *TPAboutRows(void) {
     } else if (![TPDownloader activeRecordID]) {
         _downloadPercent = nil;
     }
+    if (self.isSearching) return;   // the first row is a search result then
     UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:0]];
     UIListContentConfiguration *c = (UIListContentConfiguration *)cell.contentConfiguration;
     if (![c isKindOfClass:[UIListContentConfiguration class]]) return;
@@ -2304,14 +2345,13 @@ static NSArray<NSArray<NSString *> *> *TPAboutRows(void) {
 // pill after each new option's name, until that page has been opened and left. Only after an
 // update (the What's New check sets the flag): on a new install everything is new.
 static NSDictionary<NSString *, NSArray<NSString *> *> *TPNewInThisRelease(void) {
-    return @{ @"Author Info": @[TPKeyAuthorOutline],
-              @"Interface & Interactions": @[@"font"],
-              @"About": @[@"debugLog"] };
+    if (!TPGlassSupported()) return @{};   // iOS 26: the only new switch isn't shown
+    return @{ @"Interface & Interactions": @[TPKeyGlass] };
 }
-static NSString *const kTPNewSeenKey = @"tp_new_seen_1_35";
+static NSString *const kTPNewSeenKey = @"tp_new_seen_1_36";
 static BOOL TPPageHasNew(NSString *header) {
     NSUserDefaults *d = [TPPrefs defaults];
-    if (![d boolForKey:@"tp_new_badges_1_35"] || !TPNewInThisRelease()[header]) return NO;
+    if (![d boolForKey:@"tp_new_badges_1_36"] || !TPNewInThisRelease()[header]) return NO;
     return ![[d arrayForKey:kTPNewSeenKey] containsObject:header];
 }
 static BOOL TPRowIsNew(NSString *header, NSDictionary *row) {
@@ -2412,7 +2452,6 @@ static UIView *TPNewAccessory(BOOL pill) {
     return cell;
 }
 
-// Optional grey value, then a chevron, as in iOS Settings.
 // The cache size in an accent pill, then a chevron: it opens a page and the size should stand out.
 static UIView *TPSizePillAccessory(NSString *value) {
     UILabel *l = [UILabel new];
@@ -2437,6 +2476,7 @@ static UIView *TPSizePillAccessory(NSString *value) {
     return box;
 }
 
+// Optional grey value, then a chevron, as in iOS Settings.
 static UIView *TPChevronAccessory(NSString *value) {
     UIImageView *arrow = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right"
         withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:13 weight:UIImageSymbolWeightSemibold]]];
@@ -2570,11 +2610,11 @@ static UIView *TPChevronAccessory(NSString *value) {
 
 static const void *kTPSwitchKey = &kTPSwitchKey;
 
-
 - (void)switchChanged:(UISwitch *)sw {
     NSString *key = objc_getAssociatedObject(sw, kTPSwitchKey);
     if (!key) return;
     [TPPrefs setBool:sw.on forKey:key];
+    if ([key isEqualToString:TPKeyGlass] || [key isEqualToString:TPKeyPinTabBar]) TPGlassReload();
     [TPUI hapticLight];
     [_header setEnabledCount:[self enabledFeatureCount]];
     dispatch_async(dispatch_get_main_queue(), ^{ [self refreshConditionalRowsForKey:key]; });
@@ -2655,9 +2695,15 @@ static const void *kTPSwitchKey = &kTPSwitchKey;
                                                         preferredStyle:UIAlertControllerStyleAlert];
     [a addAction:[UIAlertAction actionWithTitle:TPL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
     [a addAction:[UIAlertAction actionWithTitle:TPL(@"Reset") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
+        BOOL languageChanges = [TPPrefs integerForKey:TPKeyLanguage] != 0;
         [TPPrefs resetAll];
         [[NSNotificationCenter defaultCenter] postNotificationName:TPThemeDidChangeNotification object:nil];
         [self applyTheme];
+        if (!languageChanges) { TPAskRestart(self, TPSettingsRestartMessage()); return; }
+        // Every label in the settings is built once, so reopen them in the new language, then ask.
+        [self.navigationController.presentingViewController dismissViewControllerAnimated:YES completion:^{
+            [TPSettingsViewController presentThen:^(UIViewController *settings) { TPAskRestart(settings, TPSettingsRestartMessage()); }];
+        }];
     }]];
     [self presentViewController:a animated:YES completion:nil];
 }
@@ -2748,7 +2794,8 @@ static const void *kTPSwitchKey = &kTPSwitchKey;
         NSMutableString *msg = [NSMutableString stringWithFormat:TPL(@"Imported %ld settings"), (long)n];
         if (rules) [msg appendFormat:@" · %@", [NSString stringWithFormat:TPL(@"%ld muted rules"), (long)rules]];
         if (authors) [msg appendFormat:@" · %@", [NSString stringWithFormat:TPL(@"%ld authors"), (long)authors]];
-        [TPHUD toast:msg];
+        [msg appendFormat:@"\n\n%@", TPSettingsRestartMessage()];
+        TPAskRestart(self, msg);
     }
 }
 #pragma mark - Clear cache
@@ -2887,7 +2934,7 @@ static unsigned long long TPCacheTotal(NSDictionary<NSString *, NSNumber *> *siz
     unsigned long long freed = 0;
     // Set by an older version, which cleared everything: clear every kind instead.
     if (!kinds.count) {
-        kinds = @[@"image", @"video", @"url", @"other"];
+        kinds = TPRestartKinds();
         freed += TPRemovePaths(TPLiveCachePaths(@"tmp"));
     }
     for (NSString *kind in kinds) if ([kind isKindOfClass:NSString.class]) freed += TPRemovePaths(TPRestartCachePaths(kind));
@@ -3127,7 +3174,7 @@ static NSString *TPBytes(unsigned long long n) {
 
 - (void)confirmRestart {
     UIAlertController *a = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:TPL(@"Clear %@ of Cache?"), TPBytes(self.selectedBytes)]
-        message:TPL(@"Threads closes, and the cache is cleared when you open it again.")
+        message:TPWithDownloadWarning(TPL(@"Threads closes, and the cache is cleared when you open it again."))
         preferredStyle:UIAlertControllerStyleAlert];
     [a addAction:[UIAlertAction actionWithTitle:TPL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
     NSMutableArray *kinds = [NSMutableArray array];

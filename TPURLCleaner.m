@@ -57,15 +57,17 @@
         return url;
     }
 
-    if (c.queryItems.count) {
+    // The percent-encoded items keep the rest of the link as it was: queryItems turns %2B into +.
+    NSArray<NSURLQueryItem *> *items = c.percentEncodedQueryItems;
+    if (items.count) {
         NSMutableArray<NSURLQueryItem *> *kept = [NSMutableArray array];
         BOOL changed = NO;
-        for (NSURLQueryItem *item in c.queryItems) {
-            if ([self isTrackingParam:item.name]) { changed = YES; continue; }
+        for (NSURLQueryItem *item in items) {
+            if ([self isTrackingParam:item.name.stringByRemovingPercentEncoding ?: item.name]) { changed = YES; continue; }
             [kept addObject:item];
         }
         if (!changed) return url;
-        c.queryItems = kept.count ? kept : nil;
+        c.percentEncodedQueryItems = kept.count ? kept : nil;
     }
     return c.URL ?: url;
 }

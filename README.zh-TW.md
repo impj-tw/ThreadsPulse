@@ -2,7 +2,7 @@
 
 [English](README.md) | **繁體中文**
 
-Threads（`com.burbn.barcelona`）的 iOS 增強插件。目前版本：**1.35.1**
+Threads（`com.burbn.barcelona`）的 iOS 增強插件。目前版本：**1.36.0**
 
 不需要越獄：用 GitHub Actions 就能編譯出注入好的 Threads IPA，再用自己的簽名工具安裝。
 
@@ -17,7 +17,7 @@ Threads（`com.burbn.barcelona`）的 iOS 增強插件。目前版本：**1.35.1
 | | 截圖時隱藏插件按鈕 | 截圖或錄影時，畫面上不會出現 ThreadsPulse 的按鈕 |
 | 媒體下載 | 下載按鈕 | 串文右上角 ↓：點選下載全部圖片與影片（多個檔案同時下載），長按可選擇僅下載圖片或影片、查看串文內容或開啟下載管理 |
 | | 僅在串文頁面顯示 | 主頁和個人檔案不顯示下載按鈕，點進串文後才會出現（預設關閉） |
-| | 整串下載按鈕 | 串文頁右上角：點一下自動捲動整串，收集所有圖片與影片（含回覆）並下載；進度顯示在頂部列下方，進行中可停止或取消，長按開啟下載管理 |
+| | 整串下載按鈕 | 串文頁右上角：點一下自動捲動整串，收集所有圖片與影片（含回覆）並下載；每個檔案的檔名、日期、作者都以自己那篇貼文為準，圖片依「下載原始尺寸圖片」設定抓原圖；進度顯示在頂部列下方，進行中可停止或取消，長按開啟下載管理 |
 | | 下載管理 | 下載中、佇列（可暫停、排序、移除）、失敗重試與依日期分組的紀錄；可搜尋作者或串文代碼，並篩選影片、圖片或失敗項目 |
 | | 全螢幕下載 | 全螢幕檢視時 ↓ 在「⋯」旁邊：點選儲存目前的圖片或影片，長按可下載串文中所有圖片或所有影片 |
 | | 下載原始尺寸圖片 | 從網頁版取得最高解析度；WebP 會轉成 JPEG 存入照片 |
@@ -57,7 +57,7 @@ Threads（`com.burbn.barcelona`）的 iOS 增強插件。目前版本：**1.35.1
 | | Instagram 聯繫對象 | 避免自動跳出「追蹤你的 Instagram 聯繫對象」 |
 | | 串文興趣詢問 | 不再詢問你對串文有沒有興趣 |
 | 隱藏項目：內容過濾 | 隱藏新註冊帳號 | 隱藏首頁動態中近 2 個月內註冊帳號的串文（需開啟作者資訊） |
-| | 屏蔽關鍵字 | 首頁動態與回覆都會套用；支援關鍵字、@帳號與 /正規表達式/（附範例），可用逗號或頓號分隔一次加入多個，可選永久、24 小時或 7 天，並統計每條規則的命中次數與今天隱藏的數量。被隱藏處顯示「已隱藏 1 則串文 · 原因 / 顯示」 |
+| | 屏蔽關鍵字 | 套用在首頁、自訂動態與社群動態的串文和回覆，不影響個人檔案、搜尋與動態通知；支援關鍵字、@帳號與 /正規表達式/（附範例），可用逗號或頓號分隔一次加入多個，可選永久、24 小時或 7 天，並統計每條規則的命中次數與今天隱藏的數量。被隱藏處顯示「已隱藏 1 則串文 · 原因 / 顯示」 |
 | 隱藏項目：介面按鈕 | 搜尋按鈕 | 隱藏個人檔案頁面的搜尋按鈕（預設關閉） |
 | | Instagram 按鈕 | 隱藏個人檔案頁面的 Instagram 按鈕（預設關閉） |
 | 連結 | 偵測剪貼簿連結 | 回到 Threads 或切換帳號時，偵測剪貼簿裡的 Threads 連結並開啟 |
@@ -72,16 +72,17 @@ Threads（`com.burbn.barcelona`）的 iOS 增強插件。目前版本：**1.35.1
 | | 串文時間格式 | 自訂組合：相對時間、星期、日期、時間可各自開關並拖曳排序，可選分隔符號、年份顯示方式、星期簡寫或全名與是否顯示秒，並有即時預覽（例如 `3 小時 · 11月27日 15:59`） |
 | | 字體 | Threads 的文字改用 iOS 內建字體，或匯入自己的 .ttf / .otf / .ttc 檔，粗細對應到字體家族中最接近的字重（支援可變字體）。每次匯入分開保存，名稱相同的字體（例如多個 PingFang）也能同時保留；長按可選地區版本（TC / HK / SC）、重新命名或刪除。同一頁可調整文字大小（80%–130%）。重新啟動 Threads 後生效 |
 | | 固定底部標籤列 | 滑動時底部標籤列不會自動隱藏 |
+| | 液態玻璃底部標籤列 | iOS 18 以前：底部標籤列和浮動的「＋」按鈕改為透明玻璃，類似 iOS 26（預設關閉）。iOS 17 起邊緣會折射後面的畫面，iOS 16 是霧面玻璃 |
 | | 略過開啟動畫 | 開啟 App 時不顯示 Threads 標誌動畫（預設關閉） |
 | | 複製個人檔案資訊 | 在個人檔案長按姓名、用戶名稱、個人簡介或大頭貼，即可複製相關資訊 |
 | | 串文內容選單 | 長按串文右上角「⋯」，或從下載按鈕選單選「串文內容」：選取文字、快速翻譯、複製全文、屏蔽作者或關鍵字；引用的串文會讀取被引用者的內容 |
 | | 長按首頁標籤開啟設定 | 長按底部的首頁標籤時，改為開啟 ThreadsPulse 設定（預設開啟） |
-| 備份 | 匯出／匯入設定 | 將設定、屏蔽規則與已讀取的作者資訊匯出成 JSON 檔，重新安裝或換手機後再匯入；可自行選擇是否包含屏蔽規則與作者資訊，匯入時會與現有的合併，不會覆蓋 |
+| 備份 | 匯出／匯入設定 | 將設定、屏蔽規則與已讀取的作者資訊匯出成 JSON 檔，重新安裝或換手機後再匯入；可自行選擇是否包含屏蔽規則與作者資訊，匯入時會與現有的合併，不會覆蓋。匯入後會詢問是否重新啟動 Threads |
 | 進階 | 除錯提示 | 功能異常時開啟，畫面會顯示各功能的運作狀態，並記錄在「關於」的除錯紀錄，方便回報問題 |
 | | 清除快取 | 依類型（暫存檔、網路快取、下載暫存、圖片、影片、其他）列出大小並可勾選；暫存檔與下載暫存立即清除，其餘在 Threads 重新開啟後清除；iOS 系統資料夾、傳送中的訊息媒體與帳號資料一律不動，登入、設定、草稿與下載紀錄不受影響 |
 | | 分析回傳紀錄 | 顯示 Threads 收集的使用紀錄與內容：事件排行與每種事件最新一筆的內容，可複製；紀錄不會離開你的手機 |
 | | 歡迎畫面 | 再看一次開啟插件設定的方法 |
-| | 新功能介紹 | 再看一次這個版本的新功能（更新後第一次開啟會自動顯示一次） |
+| | 新功能介紹 | 再看一次這個版本的新功能、改善和修正（更新後第一次開啟會自動顯示一次） |
 | | 自動檢查更新 | 每天檢查一次 GitHub，有新版本時跳出視窗，可前往下載、稍後提醒或略過此版本 |
 | | 側載相容修正 | 重新簽名後維持登入與 App 群組資料，僅對重新簽名的 App 生效 |
 
@@ -91,7 +92,7 @@ Threads（`com.burbn.barcelona`）的 iOS 增強插件。目前版本：**1.35.1
 
 **語言**：同一張資訊卡裡可選「跟隨系統」、English、繁體中文、简体中文、日本語、한국어、Tiếng Việt、Русский 或 العربية，插件自己的文字立即切換，不影響 Threads 本身。
 
-**關於**（主頁「備份／進階」卡片最下面一行，旁邊直接顯示版本號）：顯示插件版本、Threads 版本、Bundle ID、機型與 iOS 版本（含建置編號），可一鍵複製全部資訊；「除錯紀錄」可分享開啟除錯提示後記下的紀錄檔（含作者資訊診斷與裝置資訊；閃退原因不論有沒有開除錯提示都會記下；超過約 1 MB 會只保留最近的部分）或清除；另有「檢查更新」、GitHub 原始碼連結，以及「在 GitHub 回報問題」，會開啟 GitHub 新 issue 並自動填入這些資訊。「重設所有設定」在這一頁最下方。
+**關於**（主頁「備份／進階」卡片最下面一行，旁邊直接顯示版本號）：顯示插件版本、Threads 版本、Bundle ID、機型與 iOS 版本（含建置編號），可一鍵複製全部資訊；「除錯紀錄」可分享開啟除錯提示後記下的紀錄檔（含作者資訊診斷與裝置資訊；閃退原因不論有沒有開除錯提示都會記下；超過約 1 MB 會只保留最近的部分）或清除；另有「檢查更新」、GitHub 原始碼連結，以及「在 GitHub 回報問題」，會開啟 GitHub 新 issue 並自動填入這些資訊。「重設所有設定」在這一頁最下方，重設後會詢問是否重新啟動 Threads。
 
 **搜尋設定**：設定主頁最上方的搜尋欄，可直接搜尋所有設定項目。
 
@@ -113,7 +114,7 @@ Threads（`com.burbn.barcelona`）的 iOS 增強插件。目前版本：**1.35.1
 
 | 版本 | 適合 | 內容 |
 |---|---|---|
-| **sideload** | 證書簽名：ESign、Feather、Sideloadly＋付費開發者帳號等 | 保留 Threads 原本的延伸功能（小工具、分享等），並加入「Open in Threads」Safari 延伸功能 |
+| **sideload** | 證書簽名：ESign、Feather、Sideloadly＋付費開發者帳號等 | 保留 Threads 原本的延伸功能（小工具、分享等），加入「Open in Threads」Safari 延伸功能，並修正重新簽名後通知不顯示內容的問題 |
 | **noplugins** | SideStore、AltStore 等**免費 Apple ID** | 移除所有延伸功能。免費帳號無法簽名延伸功能，App ID 數量也有限制 |
 
 **「Open in Threads」Safari 延伸功能**：側載的 Threads 收不到通用連結，在 Safari 點 threads.com 連結只會停在網頁。這個延伸功能會把 threads.com／threads.net 的網址轉成 Threads App 的連結並自動開啟：串文開到該串文、個人檔案開到該個人檔案。
@@ -204,7 +205,8 @@ python3 scripts/inject_ipa.py -i Threads.ipa -d .theos/obj/ThreadsPulse.dylib -b
 2. 在 Threads 主程式加入一個 `LC_LOAD_DYLIB` 載入指令（`@executable_path/Frameworks/ThreadsPulse.dylib`），已經有就略過。
 3. 檢查是否已解密（`LC_ENCRYPTION_INFO_64` 的 `cryptid`），未解密會直接停止。
 4. `--appex`：把延伸功能放進 `PlugIns/`（會去掉裡面原有的簽名資料）；`--no-plugins`：移除 `PlugIns/`、`Extensions/`、`Watch/`。
-5. 重新壓成**未簽名**的 IPA，由你的簽名工具簽名。
+5. 修正通知內容（Threads 460 以上，見[實作重點](#實作重點)的「通知修正」）；`--no-plugins` 沒有通知延伸功能，不需要。認不出檔案結構時只會顯示警告，不修改。
+6. 重新壓成**未簽名**的 IPA，由你的簽名工具簽名。
 
 只用 Python 標準函式庫，不需要安裝其他套件。
 
@@ -218,25 +220,34 @@ ThreadsPulse/
 ├── control                         套件資訊
 ├── ThreadsPulse.plist              注入目標（com.burbn.barcelona）
 ├── Tweak.x                         所有 hook（Logos）
+├── TPGlass.x/.h, TPGlassMesh.h     iOS 26 以前的液態玻璃底部標籤列與固定底部標籤列
 ├── TPPrefs.h/.m                    設定存取、預設值、匯出匯入
 ├── TPURLCleaner.h/.m               移除網址追蹤碼
 ├── TPDownloader.h/.m               網址選擇、下載、WebP→JPEG、DASH 1080p（合併／VP9、AV1 轉檔）、診斷報告
+├── TPDownloadManager.h/.m          下載紀錄與下載管理
+├── TPCapsule.h/.m                  畫面上方的下載進度膠囊
 ├── TPHUD.h/.m                      進度視窗、toast、提示橫幅
 ├── TPUI.h/.m                       圓形毛玻璃按鈕、長按選單、觸覺回饋、主題色
 ├── TPSettingsViewController.h/.m   設定頁
-├── TPWelcomeViewController.h/.m    第一次開啟時的全螢幕歡迎畫面
+├── TPWelcomeViewController.h/.m    第一次開啟時的歡迎畫面，以及更新後的新功能介紹
+├── TPAuthorInfo.h/.m               作者資訊：讀取、快取、名稱旁的標籤
+├── TPAuthorStatsViewController.h/.m 地點統計
+├── TPFont.h/.m                     自訂字體與字體大小
 ├── TPLocalization.h/.m             TPL() 多語系
 ├── TPSideloadFix.h/.m              側載相容修正（鑰匙圈、App 群組）
 ├── TPUpdateChecker.h/.m            從 GitHub Releases 檢查新版本
 ├── vendor/libvpx/                  預先編譯的 VP9 解碼器（arm64 iOS 靜態函式庫）、標頭檔、授權
 ├── vendor/dav1d/                   預先編譯的 AV1 解碼器（arm64 iOS 靜態函式庫）、標頭檔、授權
+├── TPLog.h/.m                      除錯紀錄檔
 ├── TPVersion.h                     版本號（只在這裡改）
 ├── ThirdPartyLicenses/             引用素材的授權（lee-su-threads）
 ├── scripts/inject_ipa.py           把插件注入 IPA
+├── scripts/binary_strings.py       在 Linux 編譯 deb 前先轉換翻譯檔
 ├── OpenThreadsSafariExtension/     「Open in Threads」Safari 延伸功能（只放進 sideload 版）
 │   ├── OpenInThreadsHandler.m      原生端（只負責讓延伸功能能被載入）
 │   └── Resources/                  content.js（網址轉換與跳轉）、manifest.json、圖示
 ├── .github/
+│   ├── ISSUE_TEMPLATE/             GitHub 回報問題的表單
 │   ├── actions/setup-theos/        共用：安裝 Theos 與 iOS SDK
 │   └── workflows/
 │       ├── build.yml               編譯插件（zip／deb）
@@ -247,7 +258,10 @@ ThreadsPulse/
     ├── zh-Hant.lproj/Localizable.strings
     ├── zh-Hans.lproj/Localizable.strings
     ├── ja.lproj/Localizable.strings
-    └── ko.lproj/Localizable.strings
+    ├── ko.lproj/Localizable.strings
+    ├── vi.lproj/Localizable.strings
+    ├── ru.lproj/Localizable.strings
+    └── ar.lproj/Localizable.strings
 ```
 
 ## 語系
@@ -269,9 +283,11 @@ ThreadsPulse/
 - **保留動態位置**：讓 `applicationWillWarmStartWithTimeIntervalSinceBackgrounded:`（首頁與 `BCNAppViewController`）收到 0 秒、回前景前把首頁的 `lastBgTime` 設為現在，並把 `IGFeedRefreshInstructionsStore` 的伺服器門檻拉高到保留時間。
 - **下拉重新整理**：在首頁的 `scrollViewDidScroll:` 裡，使用者拖動時不讓位置超過頂端，下拉元件就不會觸發。
 - **點首頁標籤**：新版分頁列（`BCNLucentTabBarCoordinator`）重複點選同一分頁時，先判斷首頁是否在頂端，再依開關決定是否讓 Threads 處理這次點擊（`tabBarController:shouldSelectTab:`、`didSelectTab:previousTab:`、`handleTabBarDoubleTap:`）。舊版分頁列（`BCNLegacyTabBarController`）的判斷在 Swift 裡攔不到，改成記下點擊時間，1 秒內攔截首頁的往上捲動與重新整理；這組備援 hook 只在第一次點舊版分頁列時才啟用。
-- **固定底部標籤列**：不讓 `BCNLucentTabBarCoordinator` 收到 `scrollViewDidScroll:`／`scrollViewDidEndScrolling:`，並把 iOS 26 的 `tabBarMinimizeBehavior` 設為 never。
+- **固定底部標籤列**：iOS 26 不讓 `BCNLucentTabBarCoordinator` 收到 `scrollViewDidScroll:`／`scrollViewDidEndScrolling:`，並把 `tabBarMinimizeBehavior` 設為 never。較舊的系統（`TPGlass.x`）則讓 `BCNRootViewController` 的 `moveDownTabBarToOffset:percentTransitioned:` 一律收到 0，並隱藏標籤列後面的浮動「＋」。
+- **液態玻璃底部標籤列**（`TPGlass.x`，這個開關和「固定底部標籤列」都關閉時，以及 iOS 26 起，都不掛任何 hook）：`IGTabBar` 的大小不變，所以各頁的留白和滑動時隱藏都照舊；只把它自己的底色清掉，在按鈕後面放一塊玻璃膠囊，並在 Threads 排版後把按鈕移進膠囊；膠囊旁邊和下方的點擊會交給底下的串文。`BCNFloatingButton` 的 `backgroundView` 裡放同樣的玻璃，圖示改用文字顏色；首頁的按鈕平常停在底部列後面，底部列滑走時才淡入。iOS 17 起玻璃是 `CABackdropLayer` 加上模糊、飽和度濾鏡和 mesh transform，靠近邊緣的地方改取更內側的畫面（`TPGlassMesh.h`）；iOS 15、16 或缺少這些私有類別的系統改用 `UIVisualEffectView`。兩種都由系統合成，每一格畫面都不需要額外工作。開啟「降低透明度」時變成實心；Threads 自己的特殊外觀（Threads 95）維持原樣。
 - **略過開啟動畫**：隱藏 `BCNLaunchAnimationView` 與 `BCNLaunchScreenAnimationViewController` 的畫面（Threads 透過遠端設定 `bcn_ios_native_launch_animation` 開啟的動畫），動態會直接顯示。iOS 在程式執行前顯示的啟動畫面無法更改。
 - **側載相容修正**：載入時存一筆測試資料到鑰匙圈，讀回系統實際指派的存取群組；Team ID 不是 Meta 的（`MH9GU9K5PX`）才啟用。改寫 App 本身各映像檔（主程式與 `Frameworks/`）符號指標表裡的 `SecItemAdd`／`CopyMatching`／`Update`／`Delete`，把 Threads 指定的群組換成實際可用的群組；`containerURLForSecurityApplicationGroupIdentifier:` 回傳 nil 時改用 `Library/ThreadsPulseAppGroups/<群組>`。Threads 沒有用 iCloud，所以不處理 CloudKit。
+- **通知修正**（`inject_ipa.py`，只有 sideload 版 IPA）：Threads 460 的通知延伸功能多了一個步驟 `ig_logged_out_suppression`，會到 App 群組 `group.com.burbn.instagram` 查收件帳號是否已登入，查不到就把內容換成「You have new notifications on Threads」。重新簽名後延伸功能打不開這個群組，所以每則通知都被換掉。打包時把「要不要執行這個步驟」的函式改成一律回傳 NO（8 個位元組），位置從延伸功能裡的步驟清單和函式表查出來，不是寫死的。
 - **複製個人檔案資訊**：可複製姓名（`fullNameLabel`）、用戶名稱（`usernameLabel`，不含 `@`）或個人簡介。在 `BCNProfileHeaderView` 的大頭貼、`fullNameLabel`、`usernameLabel`、`IGProfileBioView` 加上長按手勢；個人簡介全文取自 `_fullCollapsibleBioString`（收合時）或 `_stringForView`。功能關閉時手勢不會啟動，Threads 原本的長按照常運作。
 - **隱藏搜尋／Instagram 按鈕**：在 `BCNProfileViewController` 的 `viewDidLayoutSubviews` 隱藏 `$__lazy_storage_$_searchButton`、`$__lazy_storage_$_appSwitcherButton`，連同只包著它們的外層容器一起隱藏。在 stack view 裡會自動靠攏；不在的話，把同一排的其他按鈕用 transform 移過去補位（兩個都隱藏時取較大的位移，不會重複相加）。
 - **推薦帳號／追蹤建議**：`BCNAYMFSectionController`（「為你推薦」區塊）依 `placement` 判斷位置：0 首頁動態、3 個人檔案由「推薦帳號」控制，2 搜尋頁由「追蹤建議」控制。
@@ -285,9 +301,9 @@ ThreadsPulse/
 - **防止訊息收回**：對方收回訊息時，由 Swift 的 `BCNSlideDeleteMessageHandler` 處理，它透過 `MDCoreDeltaApplyingBridge`（建立時帶著處理器的型別名稱）修改本機資料庫。開關開啟時，把這個處理器從 `mutationCommandsForDeltaWithRequestedState:…` 回傳的刪除指令拿掉，訊息就會留在你的手機上，並立即在訊息下方標示「已收回」（之後關閉開關，標示也會保留）。已經被刪掉的訊息，或聊天室從伺服器整個重新載入後消失的，無法救回。
 - **阻擋分析回傳**：使用紀錄在收集階段就丟掉（`-[FBAnalyticsCoreLogger _captureAnalyticsEvent:]`、`_captureAnalyticsEventForBatchUpload:`，`_shouldStreamEvent:` 回傳 NO）；之前已存著的紀錄上傳時，改用 Meta 自己的 `FBAnalyticsNoOpNetworkConfigurator` 取代 `IGAnalyticsNetworkConfigurator`，不會發出網路要求。登入、發文、載入動態等正常 API 不經過這裡。
 - **分析回傳紀錄**：在 `_captureAnalyticsEvent:` 記下 `FBAnalyticsEvent` 的 `eventName` 次數，以及每種事件最新一筆的事件物件；開啟紀錄時才讀取 `eventPayload`。只存在記憶體，關閉 App 就清空。
-- **停用自動播放**：動態裡的影片滑進畫面時（`-[IGFNFVideoPlayer playWithReason:callsiteContext:]`，原因代碼 1），照常讓 Threads 走完播放流程，介面（包括聲音圖示）才會正常出現，但把底層的 `FNFPlayer` 按住：第一次 `play` 以音量 0 試播，讓 Threads 走到「開始播放」並顯示聲音圖示，接著在第一格暫停（`videoPlayerDidInitialPlay:`）；之後的 `play` / `playWithContext:` 一律忽略。點一下影片（手指幾乎沒移動，所以滑動不算）才放開並讓 `FNFPlayer` 開始播放。其他原因（例如全螢幕）和不在動態裡的影片照常播放。開始播放後同一個播放器不再按住，直到它被停止。單支影片下載改成先從附近的資料物件找網址，沒播放過的影片也能下載。
+- **停用自動播放**：Threads 會先準備好畫面上的每部影片，只播放最靠近中間的那一部，用的是 `-[IGVideoView startPlaybackWith:]`（原因代碼 1）。遇到動態裡的影片時，這個呼叫改成執行 `preparePlayback`，影片就停在 Threads 給其他影片的同一種狀態，並顯示 Threads 自己的播放按鈕（`BCNVideoView` 的 `lazyPlayButton`），影片有聲音時也顯示喇叭圖示（`audioToggleButton`）；Threads 自己只在影片開始播放時才顯示喇叭。點一下影片會照常開啟全螢幕播放；如果沒有開啟任何畫面，就在原地播放。點喇叭會照常切換聲音，並在原地播放影片。開始播放後，在 Threads 停止這個播放器、或這則串文被滑走之前都不會再擋，所以從全螢幕回來會繼續播放，滑走再滑回來則要再點一次（Threads 對滑走的影片只會暫停，滑回來時用的是同一個播放器）。其他播放原因和不在動態裡的影片不受影響。單支影片下載會先從附近的資料物件找網址，沒播放過的影片也能下載。
 - **作者資訊**：呼叫 Threads 自己的 `BKSharedAsyncActionDataFetcher`，以 `com.bloks.www.text_post_app.about_this_profile_async_action` 取得「關於此個人檔案」，從回傳的 Bloks 版面中解析國家（`about_this_profile_country` 狀態）與「已加入」欄位。請求需要一個帶登入身分的 `BKObjectSet`：啟動時記下 `IGUserSession` 與 `PNPandoGraphQLService`，自行組成（含 `IGSessionContext`），首次嘗試若閃退會自動停用，改為借用 Threads 開啟 Bloks 頁面時建立的物件集。作者 ID 取自 `BCNFeedItemHeaderProfilePicture` 的 Swift `userPk`。速率限制保護：一次一位、間隔約 1 秒；用量跨啟動累計，每小時最多 450 次、每天 2000 次，用完暫停到額度重新計算；收到 429、`feedback_required`、spam 等回應時暫停 1 小時；連續失敗 3 / 4 / 5 次以上分別暫停 5 分鐘 / 15 分鐘 / 1 小時，「讀取狀態與快取」會顯示是哪一種暫停。有地點的結果快取 60 天，沒有的 7 天，過期後最多再沿用 90 天直到重新讀取完成。另起一行顯示：在 `BCNFeedSectionController` 建立名稱列 cell 時記下列位置，於 `sizeForItemAtIndex:` 加上一行高度後重新排版。
-- **隱藏追蹤對象建議**：`BCNUserRecommendationsViewController` 以彈出方式出現時攔截 `presentViewController:`；推入的頁面不受影響。
+- **隱藏追蹤對象建議**：`BCNUserRecommendationsViewController` 以彈出方式出現時攔截 `presentViewController:`；推入的頁面不受影響。Threads 460 登入或註冊後的步驟（`BCNPostOnboardingStepsViewController`）會等這些畫面關閉才進入動態，所以在那裡不攔截，下一項也一樣。
 - **隱藏 Instagram 聯繫對象**：以相同方式攔截 `BCNRecommendedAccountsViewController` 、`BCNFollowListPrefollowViewController` 與 `BCNPrefollowing` 畫面（「追蹤你的 Instagram 聯繫對象」）。
 - **停用音樂自動播放**：串文音樂由 `IGAudioPlayer`／`IGStatelessAudioPlayer` 播放。除非剛點選音樂列，否則攔下 `startPlaybackWith:`；點選後立即開啟喇叭（`setAudioEnabled:with:`）時，以原本的播放原因啟動被攔下的播放器。
 - **顯示影片時間**：在 `BCNVideoControlsView` 的 `scrubberView` 上方加上標籤，控制列在畫面上時每秒更新四次，以 `progress` × `totalDuration` 計算（Swift 直接寫入進度，不經過 ObjC setter）；Threads 自己的已播放／剩餘時間標籤出現時（拖曳進度列時）會先隱藏。

@@ -6,7 +6,7 @@
 
 static NSString *const kTPWelcomeShownKey = @"tp_welcome_shown";
 static NSString *const kTPWhatsNewKey     = @"tp_whats_new_seen";
-static NSString *const kTPWhatsNewVersion = @"1.35";   // bump with each release that has a What's New
+static NSString *const kTPWhatsNewVersion = @"1.36";   // bump with each release that has a What's New
 
 @interface TPWelcomeViewController ()
 @property (nonatomic) BOOL whatsNew;
@@ -16,6 +16,8 @@ static NSString *const kTPWhatsNewVersion = @"1.35";   // bump with each release
     UIView *_badge;
     NSMutableArray<UIView *> *_animated;
     NSHashTable<UILabel *> *_wrapping;
+    NSArray<UIView *> *_pages;   // What's New: the cards of each tab
+    UIStackView *_pageStack;     // holds the chosen tab's cards, inside the scroll view
     BOOL _didAnimateIn;
 }
 
@@ -26,11 +28,11 @@ static NSString *const kTPWhatsNewVersion = @"1.35";   // bump with each release
 // Retries a few times if another view controller is being presented at launch.
 + (void)presentIfNeeded {
     NSUserDefaults *d = [TPPrefs defaults];
-    // Updated from a version before 1.35 (the welcome was already seen on an earlier install):
+    // Updated from a version before 1.36 (the welcome was already seen on an earlier install):
     // mark this release's new settings in the settings until they've been seen. Not on a new
     // install, where everything is new. Decided once, on the first launch of this version.
-    if (![d objectForKey:@"tp_new_badges_1_35"])
-        [d setBool:[TPPrefs boolForKey:kTPWelcomeShownKey] forKey:@"tp_new_badges_1_35"];
+    if (![d objectForKey:@"tp_new_badges_1_36"])
+        [d setBool:[TPPrefs boolForKey:kTPWelcomeShownKey] forKey:@"tp_new_badges_1_36"];
     BOOL whatsNew = NO;
     if ([TPPrefs boolForKey:kTPWelcomeShownKey]) {
         if ([[d stringForKey:kTPWhatsNewKey] isEqualToString:kTPWhatsNewVersion]) return;
@@ -92,19 +94,18 @@ static NSString *const kTPWhatsNewVersion = @"1.35";   // bump with each release
     [self.view addSubview:bottom];
 
     UIView *hero = [self heroView];
+    UIStackView *head = nil;   // What's New: the title and the tabs stay in place above the scrolling cards
+    if (self.whatsNew) {
+        head = [[UIStackView alloc] initWithArrangedSubviews:@[hero]];
+        head.axis = UILayoutConstraintAxisVertical;
+        head.spacing = [self compact] ? 20 : 28;
+        head.translatesAutoresizingMaskIntoConstraints = NO;
+        [self.view addSubview:head];
+        [self addWhatsNewTabsTo:head pagesTo:stack];
+    } else {
     [stack addArrangedSubview:hero];
     [stack setCustomSpacing:28 afterView:hero];
 
-    if (self.whatsNew) {
-        [stack addArrangedSubview:[self cardWithSymbol:@"textformat" title:TPL(@"Font")
-            detail:TPL(@"Use an iOS font or import your own for text in Threads, and change the text size") accessory:nil]];
-        [stack addArrangedSubview:[self cardWithSymbol:@"person.text.rectangle" title:TPL(@"Author Info")
-            detail:TPL(@"Reads faster and more reliably and is kept for up to 60 days; the outline can now be turned off") accessory:nil]];
-        [stack addArrangedSubview:[self cardWithSymbol:@"globe" title:TPL(@"Language")
-            detail:TPL(@"Now also in Russian and Arabic") accessory:nil]];
-        [stack addArrangedSubview:[self cardWithSymbol:@"ladybug" title:TPL(@"Debug Log")
-            detail:TPL(@"Debug Hints are also saved to a file in About, ready to share when you report a problem") accessory:nil]];
-    } else {
     UILabel *heading = [UILabel new];
     heading.text = TPL(@"How to Open Settings");
     heading.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
@@ -114,22 +115,18 @@ static NSString *const kTPWhatsNewVersion = @"1.35";   // bump with each release
 
     [stack addArrangedSubview:[self cardWithSymbol:@"gearshape"
                                              title:TPL(@"From Threads Settings")
-                                            detail:TPL(@"Open Threads settings, then tap “Pulse” at the top right")
-                                         accessory:nil]];
+                                            detail:TPL(@"Open Threads settings, then tap “Pulse” at the top right")]];
     [stack addArrangedSubview:[self cardWithSymbol:@"hand.raised"
                                              title:TPL(@"Three-Finger Long Press")
-                                            detail:TPL(@"Press anywhere with three fingers for 1 second")
-                                         accessory:nil]];
+                                            detail:TPL(@"Press anywhere with three fingers for 1 second")]];
     [stack addArrangedSubview:[self cardWithSymbol:@"house"
                                              title:TPL(@"Long-Press the Home Tab")
-                                            detail:TPL(@"Long-press the Home tab at the bottom")
-                                         accessory:nil]];
+                                            detail:TPL(@"Long-press the Home tab at the bottom")]];
 
     UILabel *note = [UILabel new];
     note.text = TPL(@"You can see this screen again under Advanced");
     note.font = [UIFont systemFontOfSize:13];
     note.textColor = UIColor.tertiaryLabelColor;
-    note.numberOfLines = 0;
     [self wrap:note];
     note.textAlignment = NSTextAlignmentCenter;
     [stack setCustomSpacing:16 afterView:stack.arrangedSubviews.lastObject];
@@ -177,14 +174,24 @@ static NSString *const kTPWhatsNewVersion = @"1.35";   // bump with each release
     fill.priority = UILayoutPriorityRequired - 1;
     NSLayoutConstraint *bottomFill = [bottom.widthAnchor constraintEqualToAnchor:safe.widthAnchor constant:-40];
     bottomFill.priority = UILayoutPriorityRequired - 1;
+    if (head) {
+        NSLayoutConstraint *headFill = [head.widthAnchor constraintEqualToAnchor:safe.widthAnchor constant:-40];
+        headFill.priority = UILayoutPriorityRequired - 1;
+        [NSLayoutConstraint activateConstraints:@[
+            [head.topAnchor constraintEqualToAnchor:safe.topAnchor constant:[self compact] ? 20 : 36],
+            [head.centerXAnchor constraintEqualToAnchor:safe.centerXAnchor],
+            [head.widthAnchor constraintLessThanOrEqualToConstant:520],
+            headFill,
+        ]];
+    }
     [NSLayoutConstraint activateConstraints:@[
-        [scroll.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [scroll.topAnchor constraintEqualToAnchor:head ? head.bottomAnchor : self.view.topAnchor constant:head ? 8 : 0],
         [scroll.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [scroll.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [scroll.bottomAnchor constraintEqualToAnchor:bottom.topAnchor constant:-8],
 
         [scroll.contentLayoutGuide.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor],
-        [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:36],
+        [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:head ? 8 : 36],
         [stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-16],
         [stack.centerXAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.centerXAnchor],
         [stack.widthAnchor constraintLessThanOrEqualToConstant:520],
@@ -199,18 +206,112 @@ static NSString *const kTPWhatsNewVersion = @"1.35";   // bump with each release
         [primary.leadingAnchor constraintEqualToAnchor:bottom.leadingAnchor],
         [primary.trailingAnchor constraintEqualToAnchor:bottom.trailingAnchor],
         [primary.heightAnchor constraintEqualToConstant:52],
-        [later.topAnchor constraintEqualToAnchor:primary.bottomAnchor constant:4],
+        [later.topAnchor constraintEqualToAnchor:primary.bottomAnchor constant:whatsNew ? 0 : 4],
         [later.centerXAnchor constraintEqualToAnchor:bottom.centerXAnchor],
-        [later.heightAnchor constraintEqualToConstant:44],
+        [later.heightAnchor constraintEqualToConstant:whatsNew ? 0 : 44],
         [later.bottomAnchor constraintEqualToAnchor:bottom.bottomAnchor],
     ]];
 }
 
+// What's New is split into tabs, so only a few cards show at a time.
+- (void)addWhatsNewTabsTo:(UIStackView *)head pagesTo:(UIStackView *)stack {
+    UISegmentedControl *tabs = [[UISegmentedControl alloc] initWithItems:@[TPL(@"New Features"), TPL(@"Improvements"), TPL(@"Fixes")]];
+    tabs.selectedSegmentIndex = 0;
+    [tabs addTarget:self action:@selector(tabChanged:) forControlEvents:UIControlEventValueChanged];
+    [tabs.heightAnchor constraintEqualToConstant:36].active = YES;
+    [head addArrangedSubview:tabs];
+    [_animated addObject:tabs];
+
+    // The glass card shows on every iOS version and says which ones have the switch.
+    NSArray<UIView *> *added = @[
+        [self cardWithSymbol:@"drop" title:TPL(@"Liquid Glass Tab Bar")
+            detail:TPL(@"For iOS 16 to iOS 18: makes the tab bar and the floating + button see-through. On iOS 26 and later, this switch isn't shown in the settings")],
+        [self cardWithSymbol:@"arrow.clockwise" title:TPL(@"Import Settings")
+            detail:TPL(@"After importing or resetting settings, asks whether to restart Threads")],
+    ];
+    NSUInteger shown = _animated.count;   // only the first tab's cards slide in when the page opens
+    NSArray<UIView *> *improved = @[
+        [self cardWithSymbol:@"play.slash" title:TPL(@"Disable Autoplay")
+            detail:TPL(@"Tap a video to open it full screen, or its sound icon to play it in place; videos you scroll back to don't start by themselves")],
+        [self cardWithSymbol:@"square.and.arrow.down.on.square" title:TPL(@"Thread Download Button")
+            detail:TPL(@"Can save original-size photos, and each file's name, date, author and album follow its own post")],
+        [self cardWithSymbol:@"arrow.down.circle" title:TPL(@"Download Manager")
+            detail:TPL(@"Shows “@author +N” for downloads with several authors, and warns about unfinished downloads before restarting or clearing the cache")],
+        [self cardWithSymbol:@"film" title:TPL(@"Video Quality") detail:TPL(@"The menu on iOS 26 and iPad now has Cancel Download")],
+        [self cardWithSymbol:@"text.badge.minus" title:[NSString stringWithFormat:@"%@ · %@", TPL(@"Muted Keywords"), TPL(@"Hide New Accounts")]
+            detail:TPL(@"No longer affect profiles, search or activity")],
+        [self cardWithSymbol:@"chevron.left.forwardslash.chevron.right" title:TPL(@"Regex")
+            detail:TPL(@"Overly complex patterns no longer freeze the home feed, and an invalid rule added from a post's menu is pointed out")],
+        [self cardWithSymbol:@"clock" title:TPL(@"Post Time Format") detail:TPL(@"Also applies to posts older than 7 days")],
+        [self cardWithSymbol:@"person.text.rectangle" title:TPL(@"Author Info") detail:TPL(@"Smoother scrolling when shown on its own line")],
+    ];
+    UILabel *solved = [UILabel new];
+    solved.text = TPL(@"These problems are fixed in this version");
+    solved.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
+    solved.textColor = UIColor.secondaryLabelColor;
+    [self wrap:solved];
+    NSArray<UIView *> *fixed = @[
+        [self inset:solved by:4],
+        [self cardWithSymbol:@"checkmark.seal" title:@"Threads 460" lines:@[
+            TPL(@"With Disable Autoplay on, videos could open to a black screen"),
+            TPL(@"Notifications had no text in re-signed IPAs built with this project"),
+            TPL(@"Signing in or signing up could get stuck on follow suggestions"),
+            TPL(@"The date above notepad-style posts was treated as part of the post"),
+            TPL(@"Author Info was squeezed by the QR code used for screenshots")]],
+        [self cardWithSymbol:@"arrow.down.circle" title:TPL(@"Media Download") lines:@[
+            TPL(@"The kept file was lost when Download Again was canceled or failed"),
+            TPL(@"Video conversion could get stuck, for example after leaving Threads and coming back"),
+            TPL(@"Thread downloads stayed at 0% after canceling the quality menu"),
+            TPL(@"Threads could crash while saving to Photos"),
+            TPL(@"The download progress at the top might not appear after allowing Photos access for the first time"),
+            TPL(@"Dragging to reorder while searching or filtering moved the wrong download")]],
+        [self cardWithSymbol:@"text.badge.minus" title:TPL(@"Muted Keywords") lines:@[
+            TPL(@"Unrelated posts, or the reply you opened, could be hidden"),
+            TPL(@"A 24-hour or 7-day mute added again after it expired might not work")]],
+        [self cardWithSymbol:@"ellipsis.circle" title:TPL(@"Other") lines:@[
+            TPL(@"The likes and replies row was cut off when sharing to a story"),
+            TPL(@"New accounts weren't recognized in Russian and Arabic"),
+            TPL(@"The font, text size and defaults weren't restored correctly from a backup"),
+            TPL(@"Links and Quick Translate text containing “+” came out wrong"),
+            TPL(@"Sileo showed the wrong version number")]],
+    ];
+    [_animated removeObjectsInRange:NSMakeRange(shown, _animated.count - shown)];
+
+    NSMutableArray<UIView *> *pages = [NSMutableArray array];
+    for (NSArray<UIView *> *cards in @[added, improved, fixed]) {
+        UIStackView *page = [[UIStackView alloc] initWithArrangedSubviews:cards];
+        page.axis = UILayoutConstraintAxisVertical;
+        page.spacing = 12;
+        [pages addObject:page];
+    }
+    _pages = pages;
+    _pageStack = stack;
+    [stack addArrangedSubview:pages[0]];
+}
+
+// The chosen tab's cards take the place of the ones shown, starting at their top.
+- (void)tabChanged:(UISegmentedControl *)tabs {
+    UIView *page = _pages[(NSUInteger)tabs.selectedSegmentIndex];
+    [_pageStack.arrangedSubviews.lastObject removeFromSuperview];
+    [_pageStack addArrangedSubview:page];
+    [self.view layoutIfNeeded];   // gives the new labels a width, which viewDidLayoutSubviews then wraps them to
+    [self.view setNeedsLayout];
+    [(UIScrollView *)_pageStack.superview setContentOffset:CGPointZero animated:NO];
+    page.alpha = 0;
+    [UIView animateWithDuration:0.2 animations:^{ page.alpha = 1; }];
+}
+
+// What's New keeps its title on screen: on an iPhone SE or 8 it's smaller, to leave room for the cards.
+- (BOOL)compact {
+    return self.whatsNew && CGRectGetHeight(UIScreen.mainScreen.bounds) < 700;
+}
+
 - (UIView *)heroView {
+    BOOL compact = [self compact];
     UIView *hero = [UIView new];
     _badge = [UIView new];
     _badge.backgroundColor = [TPUI accent];
-    _badge.layer.cornerRadius = 22;
+    _badge.layer.cornerRadius = compact ? 17 : 22;
     _badge.layer.cornerCurve = kCACornerCurveContinuous;
     _badge.layer.shadowColor = [TPUI accent].CGColor;
     _badge.layer.shadowOpacity = 0.45;
@@ -218,17 +319,16 @@ static NSString *const kTPWhatsNewVersion = @"1.35";   // bump with each release
     _badge.layer.shadowOffset = CGSizeMake(0, 8);
     UIImageView *glyph = [[UIImageView alloc] initWithImage:
         [UIImage systemImageNamed:@"waveform.path.ecg"
-                withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:36 weight:UIImageSymbolWeightSemibold]]];
+                withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:compact ? 28 : 36 weight:UIImageSymbolWeightSemibold]]];
     glyph.tintColor = UIColor.whiteColor;
     glyph.contentMode = UIViewContentModeCenter;
 
     UILabel *title = [UILabel new];
     title.text = self.whatsNew ? [NSString stringWithFormat:TPL(@"What's New in ThreadsPulse %@"), kTPWhatsNewVersion]
                                : TPL(@"Welcome to ThreadsPulse");
-    title.font = [UIFont systemFontOfSize:28 weight:UIFontWeightBold];
+    title.font = [UIFont systemFontOfSize:self.whatsNew ? 24 : 28 weight:UIFontWeightBold];
     title.textColor = UIColor.labelColor;
     title.textAlignment = NSTextAlignmentCenter;
-    title.numberOfLines = 0;
     title.adjustsFontSizeToFitWidth = YES;
     title.minimumScaleFactor = 0.8;
 
@@ -237,7 +337,6 @@ static NSString *const kTPWhatsNewVersion = @"1.35";   // bump with each release
     subtitle.font = [UIFont systemFontOfSize:16];
     subtitle.textColor = UIColor.secondaryLabelColor;
     subtitle.textAlignment = NSTextAlignmentCenter;
-    subtitle.numberOfLines = 0;
     for (UILabel *l in @[title, subtitle]) [self wrap:l];
 
     for (UIView *v in @[_badge, glyph, title, subtitle]) v.translatesAutoresizingMaskIntoConstraints = NO;
@@ -248,11 +347,11 @@ static NSString *const kTPWhatsNewVersion = @"1.35";   // bump with each release
     [NSLayoutConstraint activateConstraints:@[
         [_badge.topAnchor constraintEqualToAnchor:hero.topAnchor],
         [_badge.centerXAnchor constraintEqualToAnchor:hero.centerXAnchor],
-        [_badge.widthAnchor constraintEqualToConstant:84],
-        [_badge.heightAnchor constraintEqualToConstant:84],
+        [_badge.widthAnchor constraintEqualToConstant:compact ? 64 : 84],
+        [_badge.heightAnchor constraintEqualToConstant:compact ? 64 : 84],
         [glyph.centerXAnchor constraintEqualToAnchor:_badge.centerXAnchor],
         [glyph.centerYAnchor constraintEqualToAnchor:_badge.centerYAnchor],
-        [title.topAnchor constraintEqualToAnchor:_badge.bottomAnchor constant:24],
+        [title.topAnchor constraintEqualToAnchor:_badge.bottomAnchor constant:compact ? 16 : 24],
         [title.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor],
         [title.trailingAnchor constraintEqualToAnchor:hero.trailingAnchor],
         [subtitle.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:8],
@@ -264,7 +363,16 @@ static NSString *const kTPWhatsNewVersion = @"1.35";   // bump with each release
     return hero;
 }
 
-- (UIView *)cardWithSymbol:(NSString *)symbol title:(NSString *)titleText detail:(NSString *)detailText accessory:(UIView *)accessory {
+- (UIView *)cardWithSymbol:(NSString *)symbol title:(NSString *)titleText detail:(NSString *)detailText {
+    return [self cardWithSymbol:symbol title:titleText detail:detailText lines:nil];
+}
+
+- (UIView *)cardWithSymbol:(NSString *)symbol title:(NSString *)titleText lines:(NSArray<NSString *> *)lines {
+    return [self cardWithSymbol:symbol title:titleText detail:nil lines:lines];
+}
+
+// One line of detail sits beside the icon; a list goes below the icon and title, using the card's full width.
+- (UIView *)cardWithSymbol:(NSString *)symbol title:(NSString *)titleText detail:(NSString *)detailText lines:(NSArray<NSString *> *)lines {
     UIView *card = [UIView new];
     card.backgroundColor = [TPUI cardColor];
     card.layer.cornerRadius = 16;
@@ -272,11 +380,11 @@ static NSString *const kTPWhatsNewVersion = @"1.35";   // bump with each release
 
     UIView *tile = [UIView new];
     tile.backgroundColor = [[TPUI accent] colorWithAlphaComponent:0.16];
-    tile.layer.cornerRadius = 11;
+    tile.layer.cornerRadius = lines ? 9 : 11;
     tile.layer.cornerCurve = kCACornerCurveContinuous;
     UIImageView *icon = [[UIImageView alloc] initWithImage:
         [UIImage systemImageNamed:symbol
-                withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIImageSymbolWeightMedium]]];
+                withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:lines ? 15 : 19 weight:UIImageSymbolWeightMedium]]];
     icon.tintColor = [TPUI accentIcon];
     icon.contentMode = UIViewContentModeCenter;
 
@@ -284,49 +392,47 @@ static NSString *const kTPWhatsNewVersion = @"1.35";   // bump with each release
     title.text = titleText;
     title.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
     title.textColor = UIColor.labelColor;
-    title.numberOfLines = 0;
     UILabel *detail = [UILabel new];
     detail.text = detailText;
     detail.font = [UIFont systemFontOfSize:14];
     detail.textColor = UIColor.secondaryLabelColor;
-    detail.numberOfLines = 0;
     for (UILabel *l in @[title, detail]) [self wrap:l];
+    if (lines) {
+        NSMutableParagraphStyle *ps = [NSMutableParagraphStyle new];
+        ps.headIndent = ceil([@"• " sizeWithAttributes:@{ NSFontAttributeName: detail.font }].width);   // wrapped text starts after the bullet
+        ps.paragraphSpacing = 4;
+        detail.attributedText = [[NSAttributedString alloc] initWithString:[@"• " stringByAppendingString:[lines componentsJoinedByString:@"\n• "]]
+            attributes:@{ NSFontAttributeName: detail.font, NSForegroundColorAttributeName: detail.textColor, NSParagraphStyleAttributeName: ps }];
+    }
 
-    NSMutableArray<UIView *> *views = [@[tile, icon, title, detail] mutableCopy];
-    if (accessory) [views addObject:accessory];
-    for (UIView *v in views) v.translatesAutoresizingMaskIntoConstraints = NO;
+    for (UIView *v in @[tile, icon, title, detail]) v.translatesAutoresizingMaskIntoConstraints = NO;
     [card addSubview:tile];
     [tile addSubview:icon];
     [card addSubview:title];
     [card addSubview:detail];
 
-    NSLayoutAnchor *textTrailing = card.trailingAnchor;
-    CGFloat trailingGap = -16;
-    if (accessory) {
-        [card addSubview:accessory];
-        [accessory setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
-        [accessory setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
-        [NSLayoutConstraint activateConstraints:@[
-            [accessory.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-16],
-            [accessory.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
-        ]];
-        textTrailing = accessory.leadingAnchor;
-        trailingGap = -12;
-    }
     [NSLayoutConstraint activateConstraints:@[
         [tile.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:16],
-        [tile.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
-        [tile.widthAnchor constraintEqualToConstant:42],
-        [tile.heightAnchor constraintEqualToConstant:42],
+        [tile.widthAnchor constraintEqualToConstant:lines ? 32 : 42],
+        [tile.heightAnchor constraintEqualToAnchor:tile.widthAnchor],
         [icon.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor],
         [icon.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor],
-        [title.topAnchor constraintEqualToAnchor:card.topAnchor constant:14],
-        [title.leadingAnchor constraintEqualToAnchor:tile.trailingAnchor constant:14],
-        [title.trailingAnchor constraintEqualToAnchor:textTrailing constant:trailingGap],
-        [detail.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:3],
-        [detail.leadingAnchor constraintEqualToAnchor:title.leadingAnchor],
+        [title.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-16],
         [detail.trailingAnchor constraintEqualToAnchor:title.trailingAnchor],
         [detail.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-14],
+    ]];
+    [NSLayoutConstraint activateConstraints:lines ? @[
+        [tile.topAnchor constraintEqualToAnchor:card.topAnchor constant:14],
+        [title.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor],
+        [title.leadingAnchor constraintEqualToAnchor:tile.trailingAnchor constant:12],
+        [detail.topAnchor constraintEqualToAnchor:tile.bottomAnchor constant:10],
+        [detail.leadingAnchor constraintEqualToAnchor:tile.leadingAnchor],
+    ] : @[
+        [tile.centerYAnchor constraintEqualToAnchor:card.centerYAnchor],
+        [title.topAnchor constraintEqualToAnchor:card.topAnchor constant:14],
+        [title.leadingAnchor constraintEqualToAnchor:tile.trailingAnchor constant:14],
+        [detail.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:3],
+        [detail.leadingAnchor constraintEqualToAnchor:title.leadingAnchor],
         [card.heightAnchor constraintGreaterThanOrEqualToConstant:70],
     ]];
     [_animated addObject:card];

@@ -1,0 +1,79 @@
+name: Bug report / 問題回報
+description: Something in ThreadsPulse doesn't work / 插件功能異常或閃退
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please fill in every required field. Reports without the About page screenshot or the debug log may be closed.
+        請填寫所有必填欄位。沒有附「關於」頁截圖或除錯記錄的回報可能會直接關閉。
+
+        One problem per report, and search existing issues first.
+        一則回報只寫一個問題，送出前請先搜尋是否已有人回報。
+  - type: input
+    id: version
+    attributes:
+      label: ThreadsPulse version / 插件版本
+      placeholder: "1.36.0"
+    validations:
+      required: true
+  - type: input
+    id: threads
+    attributes:
+      label: Threads version / Threads 版本
+      placeholder: "460.0.0"
+    validations:
+      required: true
+  - type: input
+    id: ios
+    attributes:
+      label: iOS version and device / iOS 版本與機型
+      placeholder: "iOS 27.0.1, iPhone 16 Pro"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Install method / 安裝方式
+      options:
+        - Sideloaded IPA / 側載 IPA
+        - TrollFools
+        - Jailbreak (rootless) / 越獄 rootless
+        - Jailbreak (rootful) / 越獄 rootful
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened / 發生了什麼
+      description: What you expected, and what happened instead / 預期的結果，以及實際發生的狀況
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 重現步驟
+      placeholder: |
+        1. Turn on ... / 開啟……
+        2. Open ... / 進入……
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: about
+    attributes:
+      label: About page screenshot / 「關於」頁截圖
+      description: Settings → About. Drag the screenshot here. / 設定 → 關於，將截圖拖曳到這裡。
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Debug log / 除錯記錄
+      description: |
+        Turn on Debug Log, reproduce the problem, then share the log from About and attach it here.
+        For crashes, also attach the crash log (Settings → Privacy & Security → Analytics & Improvements → Analytics Data → Threads-…).
+        請開啟除錯記錄並重現問題，再從「關於」分享記錄檔附在這裡。
+        閃退請另外附上閃退記錄（設定 → 隱私權與安全性 → 分析與改進功能 → 分析資料 → Threads-…）。
+    validations:
+      required: true

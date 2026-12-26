@@ -14,7 +14,6 @@
 #import "TPUI.h"
 #import "TPHUD.h"
 #import "TPCapsule.h"
-
 #import "TPDownloadManager.h"
 #import "TPAuthorInfo.h"
 #import "TPLog.h"
@@ -108,8 +107,6 @@ static BOOL TPFileHasAudio(NSURL *file) {
 @implementation TPDownloader
 
 + (UIViewController *)topViewController { return TPTopViewController(); }
-
-+ (void)toast:(NSString *)text { [TPHUD toast:text]; }
 
 static id TPSafeValue(id obj, NSString *key) {
     if (!obj) return nil;
@@ -229,11 +226,7 @@ static id TPCheckedIvar(id obj, Ivar iv) {
 }
 
 static id TPIvarObject(id obj, const char *name) {
-    for (Class c = [obj class]; c; c = class_getSuperclass(c)) {
-        Ivar iv = class_getInstanceVariable(c, name);
-        if (iv) return TPCheckedIvar(obj, iv);
-    }
-    return nil;
+    return TPCheckedIvar(obj, class_getInstanceVariable([obj class], name));
 }
 
 static id TPResolvePlayer(UIView *view, id hint) {
@@ -392,7 +385,7 @@ static NSInteger TPImageScore(NSURL *u) {
     return best;
 }
 
-static NSURL *TPBestImageURLIn(id obj) {
++ (NSURL *)bestImageURLHarvestedFromObject:(id)obj {
     NSURL *best = nil;
     NSInteger bs = -1;
     for (NSURL *u in TPHarvestURLs(obj)) {
@@ -406,8 +399,6 @@ static NSURL *TPBestImageURLIn(id obj) {
     }
     return best;
 }
-
-+ (NSURL *)bestImageURLHarvestedFromObject:(id)obj { return TPBestImageURLIn(obj); }
 
 + (NSURL *)bestVideoURLNearView:(UIView *)view {
     int level = 0;
@@ -430,10 +421,7 @@ static NSURL *TPBestImageURLIn(id obj) {
     return nil;
 }
 
-
 #pragma mark - DASH
-
-
 
 static NSData *TPManifestDataIn(id obj) {
     for (NSString *key in @[@"dashManifestData", @"dashManifest", @"videoDashManifest", @"currentMPD"]) {
@@ -541,7 +529,6 @@ static NSDictionary *TPDashInfoFromManifest(NSData *mpd, NSInteger progressivePi
     return out;
 }
 
-
 // Debug-only: explains why DASH was or wasn't used for an object.
 static void TPDashNames(id obj, NSMutableSet<NSString *> *out) {
     if (!obj) return;
@@ -629,19 +616,13 @@ static NSString *TPDashDiag(NSString *label, NSArray *objs, NSInteger prog) {
 
 + (double)imageAreaFromURL:(NSURL *)url { return (double)TPImageScore(url); }
 
-
 + (void)appendPendingReport:(NSString *)report {
     if (![TPPrefs boolForKey:TPKeyDebugToast] || !report.length) return;
     sPendingReport = sPendingReport ? [sPendingReport stringByAppendingString:report] : [report copy];
 }
 
 + (id)ivarValue:(id)obj name:(NSString *)name {
-    if (!obj || !name.length) return nil;
-    for (Class c = [obj class]; c; c = class_getSuperclass(c)) {
-        Ivar iv = class_getInstanceVariable(c, name.UTF8String);
-        if (iv) return TPCheckedIvar(obj, iv);
-    }
-    return nil;
+    return name.length ? TPIvarObject(obj, name.UTF8String) : nil;
 }
 
 static NSArray<NSDictionary *> *TPStripDash(NSArray<NSDictionary *> *items) {
@@ -655,24 +636,24 @@ static NSArray<NSDictionary *> *TPStripDash(NSArray<NSDictionary *> *items) {
     return out;
 }
 
-+ (void)downloadItems:(NSArray<NSDictionary *> *)items { [self downloadItems:items context:nil]; }
-
 + (void)downloadItems:(NSArray<NSDictionary *> *)items context:(NSDictionary *)context {
     if (!items.count) return;
     BOOL retry = [context[@"retry"] boolValue];
     dispatch_async(dispatch_get_main_queue(), ^{
         void (^run)(NSArray *) = ^(NSArray *list) {
+            void (^onQueue)(void) = context[@"onQueue"];
+            if (onQueue) onQueue();
             // Retries already carry their record; new downloads get one here.
             if (!retry) list = [TPDownloadStore addRecordForItems:list context:context];
             if (!sQueue) sQueue = [NSMutableArray array];
             [sQueue addObject:list];
-            if (sJobs.count || sQueuePaused) {
+            // Starts right away also when the job running is only converting a video.
+            if (!sQueuePaused) TPStartNextJob();
+            if ([sQueue indexOfObjectIdenticalTo:list] != NSNotFound) {
                 if (![context[@"quiet"] boolValue])
                     [TPHUD toast:sQueuePaused ? TPL(@"Added to queue (paused)") : TPL(@"Added to download queue")];
                 [NSNotificationCenter.defaultCenter postNotificationName:@"TPQueueChanged" object:nil];
-                return;
             }
-            TPStartNextJob();
         };
         void (^proceed)(void) = ^{
         NSDictionary *dashItem = nil;
@@ -688,6 +669,12 @@ static NSArray<NSDictionary *> *TPStripDash(NSArray<NSDictionary *> *items) {
                                               style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { run(items); }]];
         [a addAction:[UIAlertAction actionWithTitle:TPL(@"720p (faster)")
                                               style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { run(TPStripDash(items)); }]];
+        // As a small menu next to the button (iOS 26 and later, iPad) iOS leaves the Cancel button out,
+        // and tapping beside the menu would be the only way to cancel.
+        BOOL cancelHidden = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad
+                         || [NSProcessInfo.processInfo isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){ 26, 0, 0 }];
+        if (cancelHidden)
+            [a addAction:[UIAlertAction actionWithTitle:TPL(@"Cancel Download") style:UIAlertActionStyleDestructive handler:nil]];
         [a addAction:[UIAlertAction actionWithTitle:TPL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
         // Show the menu next to the download button that was tapped (like the profile picture menu).
         UIView *src = TPMenuAnchor();
@@ -770,7 +757,7 @@ static NSArray<NSString *> *TPNamePartIDs(void) { return @[@"author", @"date", @
         if ([ident isEqualToString:@"author"]) {
             NSString *a = TPFileSafe(author);
             v = a.length ? [@"@" stringByAppendingString:a] : nil;
-        } else if ([ident isEqualToString:@"country"]) v = TPFileSafe(country);
+        } else if ([ident isEqualToString:@"country"]) v = TPFileSafe(country ?: [TPAuthorInfo locationForUsername:author]);
         else if ([ident isEqualToString:@"date"]) { f.dateFormat = dashed ? @"yyyy-MM-dd" : @"yyyyMMdd"; v = [f stringFromDate:date ?: NSDate.date]; }
         else if ([ident isEqualToString:@"time"]) { f.dateFormat = dashed ? @"HH-mm-ss" : @"HHmmss"; v = [f stringFromDate:date ?: NSDate.date]; }
         else if ([ident isEqualToString:@"code"]) v = TPFileSafe(code);
@@ -818,21 +805,22 @@ static NSArray<NSString *> *TPNamePartIDs(void) { return @[@"author", @"date", @
     [NSNotificationCenter.defaultCenter postNotificationName:@"TPQueueChanged" object:nil];
 }
 
-+ (void)moveQueuedRecordFrom:(NSInteger)from to:(NSInteger)to {
-    if (from < 0 || to < 0 || from >= (NSInteger)sQueue.count || to >= (NSInteger)sQueue.count) return;
-    NSArray *x = sQueue[from];
-    [sQueue removeObjectAtIndex:from];
-    [sQueue insertObject:x atIndex:to];
++ (void)moveQueuedRecord:(NSString *)recordID nextTo:(NSString *)otherID after:(BOOL)after {
+    NSArray *x = nil, *other = nil;
+    for (NSArray *list in sQueue) {
+        NSString *rid = list.firstObject[@"tp_record"];
+        if ([rid isEqualToString:recordID]) x = list;
+        else if ([rid isEqualToString:otherID]) other = list;
+    }
+    if (!x || !other) return;
+    [sQueue removeObjectIdenticalTo:x];
+    [sQueue insertObject:x atIndex:[sQueue indexOfObjectIdenticalTo:other] + (after ? 1 : 0)];
     [NSNotificationCenter.defaultCenter postNotificationName:@"TPQueueChanged" object:nil];
 }
 
 + (void)cancelRecord:(NSString *)recordID {
     for (TPDownloadJob *j in [sJobs copy]) if ([[j recordID] isEqualToString:recordID]) [j cancelFromManager];
 }
-
-+ (void)downloadVideoURL:(NSURL *)url { [self downloadVideoURL:url dash:nil]; }
-
-+ (void)downloadVideoURL:(NSURL *)url dash:(NSDictionary *)dash { [self downloadVideoURL:url dash:dash context:nil]; }
 
 + (void)downloadVideoURL:(NSURL *)url dash:(NSDictionary *)dash context:(NSDictionary *)context {
     if (!url && !dash[@"dashVideo"]) return;
@@ -843,8 +831,6 @@ static NSArray<NSString *> *TPNamePartIDs(void) { return @[@"author", @"date", @
 }
 
 @end
-
-
 
 // Adds saved assets to a named album (e.g. "Threads" or "@author"), creating it once.
 // Needs read/write Photos access; failures are ignored because the files are already in the library.
@@ -1011,9 +997,10 @@ static void TPStartNextJob(void) {
     BOOL _useAlbum, _albumDenied;
     // Per-item results for the capsule's file list: 2 saved, 3 failed.
     NSMutableDictionary<NSNumber *, NSNumber *> *_states;
-    NSInteger _savedAtItemStart, _failedAtItemStart;
+    NSInteger _failedAtItemStart;
     CGFloat _itemFrac;
     NSMutableArray<NSString *> *_savedIDs;
+    NSMutableArray<NSNumber *> *_savedPlaces;   // for each saved ID, its item in the record
     NSString *_recordID;
     NSString *_stageDetail;
     BOOL _didTranscode;
@@ -1029,6 +1016,7 @@ static void TPStartNextJob(void) {
         _states = [NSMutableDictionary dictionary];
         _allTasks = [NSMutableArray array];
         _savedIDs = [NSMutableArray array];
+        _savedPlaces = [NSMutableArray array];
         _useAlbum = [TPPrefs boolForKey:TPKeySaveToAlbum] || [TPPrefs boolForKey:TPKeyAlbumByAuthor];
         _extraReport = sPendingReport;
         sPendingReport = nil;
@@ -1089,6 +1077,7 @@ static void TPStartNextJob(void) {
 }
 
 - (void)begin {
+    if (_cancelled) return;   // from the download manager, while iOS was asking for access to Photos
     __weak typeof(self) weak = self;
     // Keep running for a while if the user leaves Threads mid-download or mid-conversion.
     _bgTask = [UIApplication.sharedApplication beginBackgroundTaskWithName:@"ThreadsPulse download" expirationHandler:^{
@@ -1299,12 +1288,12 @@ static void TPStartNextJob(void) {
         _states[@(_index)] = @(failedMore ? 3 : 2);
         [TPDownloadStore setRecord:_recordID item:[self recordIndex] saved:!failedMore];
     }
-    _savedAtItemStart = _saved;
     _failedAtItemStart = _failed;
     _itemFrac = 0;
     _stageDetail = nil;
     [self cleanupDash];
     _dashTried = NO;
+    _resumeTries = 0;
     _index++;
     _urlIndex = 0;
     if (_index >= (NSInteger)_items.count) { [self finish]; return; }
@@ -1354,12 +1343,16 @@ static void TPStartNextJob(void) {
     [self jobEnded];
     [NSNotificationCenter.defaultCenter postNotificationName:@"TPQueueChanged" object:nil];
     if (_useAlbum && _savedIDs.count) {
-        NSString *albumTitle = @"Threads";
-        if ([TPPrefs boolForKey:TPKeyAlbumByAuthor]) {
-            NSString *author = _recordID.length ? [TPDownloadStore recordWithID:_recordID][@"author"] : nil;
-            if (author.length) albumTitle = [@"@" stringByAppendingString:author];
-        }
-        TPAddToAlbumNamed(albumTitle, _savedIDs);
+        // A whole thread can go to several authors' albums.
+        BOOL byAuthor = [TPPrefs boolForKey:TPKeyAlbumByAuthor];
+        NSMutableDictionary<NSString *, NSMutableArray<NSString *> *> *albums = [NSMutableDictionary dictionary];
+        [_savedIDs enumerateObjectsUsingBlock:^(NSString *assetID, NSUInteger i, BOOL *stop) {
+            NSString *author = byAuthor ? [TPDownloadStore postForRecord:self->_recordID item:self->_savedPlaces[i].integerValue][@"author"] : nil;
+            NSString *title = author ? [@"@" stringByAppendingString:author] : @"Threads";
+            if (!albums[title]) albums[title] = [NSMutableArray array];
+            [albums[title] addObject:assetID];
+        }];
+        for (NSString *title in albums) TPAddToAlbumNamed(title, albums[title]);
     }
     if (_albumDenied && _saved > 0) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -1512,7 +1505,7 @@ static void TPStartNextJob(void) {
         NSURL *img = [NSURL fileURLWithPath:[file.path stringByAppendingPathExtension:ext]];
         [NSFileManager.defaultManager moveItemAtURL:file toURL:img error:nil];
         [TPDownloadStore keepFile:img record:_recordID item:[self recordIndex]];
-        [self performSave:^PHAssetChangeRequest *{ return [self creationRequestWithType:PHAssetResourceTypePhoto file:img data:nil ext:ext]; } completion:^(BOOL ok, NSError *e) {
+        [self saveType:PHAssetResourceTypePhoto file:img data:nil ext:ext completion:^(BOOL ok, NSError *e) {
             if (ok) { [NSFileManager.defaultManager removeItemAtURL:img error:nil]; [self itemDone:YES]; return; }
             [self note:[NSString stringWithFormat:@"%@ save file: %@", magic, e.localizedDescription ?: @"?"]];
             [self saveDecodedImageAt:img magic:magic];
@@ -1521,7 +1514,6 @@ static void TPStartNextJob(void) {
         [self saveDecodedImageAt:file magic:magic];
     }
 }
-
 
 #pragma mark DASH download + merge
 
@@ -1533,9 +1525,8 @@ static void TPStartNextJob(void) {
 // converted file is kept and saved again once Threads is back in front.
 - (void)saveVideoFile:(NSURL *)file attempt:(NSInteger)attempt completion:(void (^)(BOOL ok))completion {
     if (attempt == 0) [TPDownloadStore keepFile:file record:_recordID item:[self recordIndex]];
-    [self performSave:^PHAssetChangeRequest *{
-        return [self creationRequestWithType:PHAssetResourceTypeVideo file:file data:nil ext:file.pathExtension.length ? file.pathExtension.lowercaseString : @"mp4"];
-    } completion:^(BOOL ok, NSError *e) {
+    [self saveType:PHAssetResourceTypeVideo file:file data:nil ext:file.pathExtension.length ? file.pathExtension.lowercaseString : @"mp4"
+        completion:^(BOOL ok, NSError *e) {
         BOOL interrupted = !ok && attempt < 2 &&
             (([e.domain isEqualToString:@"PHPhotosErrorDomain"] && (e.code == 3301 || e.code == 3300)) ||
              UIApplication.sharedApplication.applicationState != UIApplicationStateActive);
@@ -1781,8 +1772,6 @@ static void TPPostTranscodeNotification(NSInteger savedCount) {
     });
 }
 
-
-
 - (void)dashMerged:(NSURL *)file {
     NSDictionary *item = _items[_index];
     if (_extraReport || [TPPrefs boolForKey:TPKeyDebugToast]) {
@@ -1825,9 +1814,7 @@ static void TPPostTranscodeNotification(NSInteger savedCount) {
 
 - (void)saveJPEGData:(NSData *)jpeg completion:(void (^)(BOOL ok, NSError *e))completion {
     [TPDownloadStore keepData:jpeg extension:@"jpg" record:_recordID item:[self recordIndex]];
-    [self performSave:^PHAssetChangeRequest *{
-        return [self creationRequestWithType:PHAssetResourceTypePhoto file:nil data:jpeg ext:@"jpg"];
-    } completion:completion];
+    [self saveType:PHAssetResourceTypePhoto file:nil data:jpeg ext:@"jpg" completion:completion];
 }
 
 - (void)tryNextURL {
@@ -1851,43 +1838,40 @@ static void TPPostTranscodeNotification(NSInteger savedCount) {
     [self nextItem];
 }
 
-- (NSDate *)postDate {
-    NSDictionary *rec = [TPDownloadStore recordWithID:_recordID];
-    return TPDateFromShortcode([rec[@"code"] isKindOfClass:[NSString class]] ? rec[@"code"] : nil);
-}
-
-- (NSString *)fileNameWithExtension:(NSString *)ext {
+- (NSString *)fileNameForPost:(NSDictionary *)post extension:(NSString *)ext {
     if (![TPPrefs boolForKey:TPKeyNameFromPost]) return nil;
     NSDictionary *rec = [TPDownloadStore recordWithID:_recordID];
-    NSString *author = [rec[@"author"] isKindOfClass:[NSString class]] ? rec[@"author"] : nil;
-    return [TPDownloader fileNameWithAuthor:author country:[TPAuthorInfo locationForUsername:author]
-                                       date:[self postDate] ?: NSDate.date
-                                       code:[rec[@"code"] isKindOfClass:[NSString class]] ? rec[@"code"] : nil
+    return [TPDownloader fileNameWithAuthor:post[@"author"] country:nil
+                                       date:TPDateFromShortcode(post[@"code"]) ?: NSDate.date
+                                       code:post[@"code"]
                                       index:[self recordIndex] count:(NSInteger)[rec[@"items"] count]
                                       label:([rec[@"kind"] isEqualToString:@"avatar"] || [rec[@"kind"] isEqualToString:@"cover"]) ? rec[@"kind"] : nil extension:ext];
 }
 
-- (PHAssetCreationRequest *)creationRequestWithType:(PHAssetResourceType)type file:(NSURL *)file data:(NSData *)data ext:(NSString *)ext {
-    PHAssetCreationRequest *r = [PHAssetCreationRequest creationRequestForAsset];
-    PHAssetResourceCreationOptions *o = nil;
-    NSString *name = [self fileNameWithExtension:ext];
-    if (name) { o = [PHAssetResourceCreationOptions new]; o.originalFilename = name; }
-    if (file) [r addResourceWithType:type fileURL:file options:o];
-    else [r addResourceWithType:type data:data options:o];
-    return r;
-}
-
-- (void)performSave:(PHAssetChangeRequest *(^)(void))changes completion:(void (^)(BOOL ok, NSError *e))completion {
+// Saves the current item to Photos from `file`, or from `data` if there is none, named and dated after its
+// own post. Everything about the post is read here, on the main queue: Photos runs the changes on a queue
+// of its own, where the history and the cached countries could change while they are being read.
+- (void)saveType:(PHAssetResourceType)type file:(NSURL *)file data:(NSData *)data ext:(NSString *)ext
+      completion:(void (^)(BOOL ok, NSError *e))completion {
     __block NSString *assetID = nil;
-    NSDate *postDate = [TPPrefs boolForKey:TPKeyPostDate] ? [self postDate] : nil;
+    NSInteger place = [self recordIndex];
+    NSDictionary *post = [TPDownloadStore postForRecord:_recordID item:place];
+    NSDate *postDate = [TPPrefs boolForKey:TPKeyPostDate] ? TPDateFromShortcode(post[@"code"]) : nil;
+    PHAssetResourceCreationOptions *options = [PHAssetResourceCreationOptions new];
+    options.originalFilename = [self fileNameForPost:post extension:ext];
     [[PHPhotoLibrary sharedPhotoLibrary] performChanges:^{
-        PHAssetChangeRequest *r = changes();
+        PHAssetCreationRequest *r = [PHAssetCreationRequest creationRequestForAsset];
+        if (file) [r addResourceWithType:type fileURL:file options:options];
+        else [r addResourceWithType:type data:data options:options];
         if (postDate) r.creationDate = postDate;
         assetID = r.placeholderForCreatedAsset.localIdentifier;
     } completionHandler:^(BOOL ok, NSError *e) {
         dispatch_async(dispatch_get_main_queue(), ^{
             if (self->_cancelled) return;
-            if (ok && assetID) [self->_savedIDs addObject:assetID];
+            if (ok && assetID) {
+                [self->_savedIDs addObject:assetID];
+                [self->_savedPlaces addObject:@(place)];
+            }
             completion(ok, e);
         });
     }];
@@ -1932,7 +1916,7 @@ static BOOL TPColorFromFile(NSURL *file, TPColorInfo *out) {
     NSUInteger n = head.length;
     if (n < 16) return NO;
 
-    __block int cp = 2, tc = 2, mc = 2, bits = 0;
+    int cp = 2, tc = 2, mc = 2, bits = 0;
     BOOL (^find)(const char *, NSUInteger *, NSUInteger *) = ^BOOL(const char *type, NSUInteger *payload, NSUInteger *len) {
         for (NSUInteger i = 4; i + 4 <= n; i++) {
             if (memcmp(b + i, type, 4) != 0) continue;
@@ -2301,7 +2285,6 @@ static BOOL TPAppendPB(AVAssetWriterInputPixelBufferAdaptor *adaptor, CVPixelBuf
     for (int i = 0; i < 64; i++) {
         Dav1dPicture p = {0};
         int r = dav1d_get_picture(_dav1d, &p);
-        if (r == DAV1D_ERR(EAGAIN)) return YES;
         if (r < 0) return YES;
         BOOL ok = p.p.layout == DAV1D_PIXEL_LAYOUT_I420 &&
                   [self emit:p.data[0] u:p.data[1] v:p.data[2] sy:p.stride[0] suv:p.stride[1] w:p.p.w h:p.p.h bits:p.p.bpc pts:p.m.timestamp];
@@ -2367,6 +2350,15 @@ static BOOL TPCanHardwareDecode(AVAsset *asset, AVAssetTrack *track, BOOL tenBit
                     s->_stageDetail = TPL(@"Paused — continues when you return to Threads");
                     [s->_hud setProgress:-1 subtitle:s->_stageDetail];
                     [s notifyManagerProgress:s->_stageDetail];
+                    // Already back in Threads by the time the failure got here: no "became active" is
+                    // coming, so go on right away.
+                    if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive) {
+                        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                            typeof(self) s2 = weak;
+                            if (s2 && !s2->_cancelled) [s2 transcodeDash];
+                        });
+                        return;
+                    }
                     __block id obs = nil;
                     obs = [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
                                                                            queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *n) {
@@ -2529,7 +2521,7 @@ static BOOL TPCanHardwareDecode(AVAsset *asset, AVAssetTrack *track, BOOL tenBit
             if (videoDone) return;
             videoDone = YES;
             if (bad) { aborted = YES; [vr cancelReading]; }
-            [wv markAsFinished];
+            if (w.status == AVAssetWriterStatusWriting) [wv markAsFinished];
             dispatch_group_leave(g);
         };
         [wv requestMediaDataWhenReadyOnQueue:qv usingBlock:^{
@@ -2562,10 +2554,19 @@ static BOOL TPCanHardwareDecode(AVAsset *asset, AVAssetTrack *track, BOOL tenBit
             }
         }];
 
+        dispatch_queue_t qa = nil;
+        void (^finishAudio)(void) = nil;
         if (wa) {
-            dispatch_queue_t qa = dispatch_queue_create("tp.transcode.audio", DISPATCH_QUEUE_SERIAL);
+            qa = dispatch_queue_create("tp.transcode.audio", DISPATCH_QUEUE_SERIAL);
             dispatch_group_enter(g);
             __block BOOL audioDone = NO;
+            finishAudio = ^{
+                if (audioDone) return;
+                audioDone = YES;
+                [ar cancelReading];
+                if (w.status == AVAssetWriterStatusWriting) [wa markAsFinished];
+                dispatch_group_leave(g);
+            };
             [wa requestMediaDataWhenReadyOnQueue:qa usingBlock:^{
                 while (!audioDone && wa.isReadyForMoreMediaData) {
                     CMSampleBufferRef sb = aborted ? NULL : [ao copyNextSampleBuffer];
@@ -2578,12 +2579,25 @@ static BOOL TPCanHardwareDecode(AVAsset *asset, AVAssetTrack *track, BOOL tenBit
                         if (!ok) audioError = [@"audio write: " stringByAppendingString:w.error.localizedDescription ?: @"?"];
                         CFRelease(sb);
                     }
-                    if (!ok) { audioDone = YES; [ar cancelReading]; [wa markAsFinished]; dispatch_group_leave(g); return; }
+                    if (!ok) { finishAudio(); return; }
                 }
             }];
         }
 
+        // Once one side has failed (or the writer has, or the download was cancelled), the writer may
+        // never ask the other side for more, and the conversion would wait for it forever: end both.
+        dispatch_source_t watch = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
+        dispatch_source_set_timer(watch, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), NSEC_PER_SEC, NSEC_PER_SEC / 4);
+        dispatch_source_set_event_handler(watch, ^{
+            typeof(self) s4 = weak;
+            if (!aborted && !audioError && w.status != AVAssetWriterStatusFailed && s4 && !s4->_cancelled) return;
+            dispatch_async(qv, ^{ finishVideo(YES); });
+            if (qa) dispatch_async(qa, finishAudio);
+        });
+        dispatch_resume(watch);
+
         dispatch_group_notify(g, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            dispatch_source_cancel(watch);
             if (aborted || audioError || vr.status == AVAssetReaderStatusFailed || w.status == AVAssetWriterStatusFailed) {
                 NSString *why = dec.error ?: audioError ?: vr.error.localizedDescription ?: w.error.localizedDescription ?: @"cancelled";
                 [w cancelWriting];

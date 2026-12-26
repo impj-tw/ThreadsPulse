@@ -135,10 +135,6 @@
 /* - Thông báo */
 "Playback allowed" = "Đã cho phép phát";
 "Autoplay blocked" = "Đã chặn tự động phát";
-"Tap: no video player found" = "Chạm: không tìm thấy trình phát video";
-"Tap: replaying video" = "Chạm: đang phát lại video";
-"Tap: video is playing" = "Chạm: video đã bắt đầu phát";
-"Tap: video still not playing" = "Chạm: video vẫn chưa phát";
 
 /* Bảng tin trang chủ */
 
@@ -299,6 +295,8 @@
 "Post Time Format" = "Định dạng thời gian bài viết";
 "Keep Tab Bar Visible" = "Cố định thanh tab phía dưới";
 "Scrolling won't hide the tab bar at the bottom; it always stays on screen" = "Khi cuộn, thanh tab phía dưới sẽ không tự ẩn";
+"Liquid Glass Tab Bar" = "Thanh tab Liquid Glass";
+"Makes the tab bar and the floating + button see-through, like on iOS 26" = "Thanh tab phía dưới và nút + nổi trong suốt như kính, giống iOS 26";
 "Skip Launch Animation" = "Bỏ qua hoạt ảnh khởi động";
 "Hide the Threads logo animation when the app opens" = "Ẩn hoạt ảnh logo Threads khi mở ứng dụng";
 "Copy Profile Info" = "Sao chép thông tin trang cá nhân";
@@ -396,7 +394,7 @@
 "ThreadsPulse is installed and running" = "Tiện ích đã được cài đặt và bắt đầu hoạt động";
 "What's New" = "Tính năng mới";
 "See what's new in this version" = "Xem tính năng mới của phiên bản này";
-"What's New in ThreadsPulse %@" = "Tính năng mới của ThreadsPulse %@";
+"What's New in ThreadsPulse %@" = "Có gì mới trong ThreadsPulse %@";
 "Updated to the latest version" = "Đã cập nhật lên phiên bản mới nhất";
 "Get Started" = "Bắt đầu";
 
@@ -669,7 +667,9 @@
 "Import Font Files…" = "Nhập tệp phông chữ…";
 "Restart Threads to Apply?" = "Khởi động lại Threads để áp dụng?";
 "Threads closes; the new font is used when you open it again." = "Threads sẽ đóng; phông mới được dùng khi bạn mở lại.";
+"Threads closes; changes such as the font and post times fully apply when you open it again." = "Threads sẽ đóng; các thay đổi như phông chữ và thời gian bài viết sẽ được áp dụng đầy đủ khi bạn mở lại.";
 "Restart Now" = "Khởi động lại ngay";
+"Downloads that haven't finished will stop. Download them again after reopening Threads." = "Các mục tải chưa xong sẽ dừng lại. Hãy tải lại sau khi mở lại Threads.";
 "%ld files couldn't be added. They may not be fonts." = "Không thể thêm %ld tệp. Có thể chúng không phải phông chữ.";
 "Added %@" = "Đã thêm %@";
 "Text Size" = "Cỡ chữ";
@@ -679,11 +679,40 @@
 "Each import is kept on its own, even when fonts share a name. Touch and hold one to pick its variant, rename or delete it." = "Mỗi lần nhập được lưu riêng, kể cả khi các phông trùng tên. Nhấn giữ để chọn phiên bản theo vùng, đổi tên hoặc xóa.";
 "Outline" = "Viền";
 "Draws a rounded outline around the info. When off, it's plain gray text like the post time." = "Vẽ viền bo tròn quanh thông tin. Khi tắt, thông tin hiển thị bằng chữ xám như thời gian đăng.";
-"Use an iOS font or import your own for text in Threads, and change the text size" = "Dùng phông chữ của iOS hoặc phông chữ bạn tự nhập cho chữ trong Threads, và chỉnh cỡ chữ";
-"Reads faster and more reliably and is kept for up to 60 days; the outline can now be turned off" = "Tải nhanh và ổn định hơn, lưu tối đa 60 ngày; giờ có thể tắt viền";
+"For iOS 16 to iOS 18: makes the tab bar and the floating + button see-through. On iOS 26 and later, this switch isn't shown in the settings" = "Dành cho iOS 16 đến iOS 18: thanh tab phía dưới và nút + nổi trong suốt như kính. Trên iOS 26 trở lên, công tắc này không hiện trong cài đặt";
+"Tap a video to open it full screen, or its sound icon to play it in place; videos you scroll back to don't start by themselves" = "Chạm vào video để mở toàn màn hình, chạm biểu tượng loa để phát tại chỗ; video bạn cuộn trở lại cũng không tự phát";
 "If Author Info's outline doesn't suit a font, turn off Outline in Author Info." = "Nếu viền của Thông tin tác giả không hợp với phông chữ, hãy tắt Viền trong Thông tin tác giả.";
 "This hour's reading quota is used up, resumes in %ld min" = "Đã dùng hết hạn mức đọc của giờ này, tiếp tục sau %ld phút";
 "Today's reading quota is used up, resumes in about %ld h" = "Đã dùng hết hạn mức đọc hôm nay, tiếp tục sau khoảng %ld giờ";
 "Paused after several failed reads in a row, resumes in %ld min" = "Tạm dừng do đọc thất bại nhiều lần liên tiếp, tiếp tục sau %ld phút";
-"Now also in Russian and Arabic" = "Đã hỗ trợ thêm tiếng Nga và tiếng Ả Rập";
-"Debug Hints are also saved to a file in About, ready to share when you report a problem" = "Gợi ý gỡ lỗi cũng được lưu vào tệp trong Giới thiệu, sẵn sàng chia sẻ khi báo lỗi";
+"Can save original-size photos, and each file's name, date, author and album follow its own post" = "Có thể lưu ảnh kích thước gốc; tên tệp, ngày, tác giả và album của mỗi tệp theo đúng bài viết chứa nó";
+"No longer affect profiles, search or activity" = "Không còn ảnh hưởng đến trang cá nhân, tìm kiếm và hoạt động";
+"New Features" = "Tính năng mới";
+"Improvements" = "Cải thiện";
+"Fixes" = "Sửa lỗi";
+"After importing or resetting settings, asks whether to restart Threads" = "Sau khi nhập hoặc đặt lại cài đặt, sẽ hỏi có khởi động lại Threads không";
+"Also applies to posts older than 7 days" = "Cũng áp dụng cho bài viết cũ hơn 7 ngày";
+"Shows “@author +N” for downloads with several authors, and warns about unfinished downloads before restarting or clearing the cache" = "Hiện “@tác giả +số người” khi có nhiều tác giả; nhắc trước khi khởi động lại hoặc xóa bộ nhớ đệm nếu còn mục chưa tải xong";
+"The menu on iOS 26 and iPad now has Cancel Download" = "Menu trên iOS 26 và iPad đã có “Hủy tải xuống”";
+"Overly complex patterns no longer freeze the home feed, and an invalid rule added from a post's menu is pointed out" = "Quy tắc quá phức tạp không còn làm treo bảng tin; quy tắc thêm từ menu bài viết sẽ được báo nếu viết sai";
+"Smoother scrolling when shown on its own line" = "Cuộn mượt hơn khi hiện ở dòng riêng";
+"These problems are fixed in this version" = "Các lỗi này đã được sửa trong phiên bản này";
+"With Disable Autoplay on, videos could open to a black screen" = "Lỗi mở video bị màn hình đen khi bật “Tắt tự động phát”";
+"Notifications had no text in re-signed IPAs built with this project" = "Lỗi thông báo không có nội dung trong IPA do dự án này đóng gói và được ký lại";
+"Signing in or signing up could get stuck on follow suggestions" = "Lỗi bị kẹt ở gợi ý theo dõi sau khi đăng nhập hoặc đăng ký";
+"The date above notepad-style posts was treated as part of the post" = "Lỗi ngày ở đầu bài viết kiểu giấy ghi chú bị coi là nội dung bài viết";
+"Author Info was squeezed by the QR code used for screenshots" = "Lỗi mã QR dùng cho ảnh chụp màn hình lấn chỗ của thông tin tác giả";
+"The kept file was lost when Download Again was canceled or failed" = "Lỗi mất tệp đã giữ khi “Tải lại” bị hủy hoặc thất bại";
+"Video conversion could get stuck, for example after leaving Threads and coming back" = "Lỗi chuyển đổi video bị kẹt, ví dụ khi rời Threads rồi quay lại";
+"Thread downloads stayed at 0% after canceling the quality menu" = "Lỗi tải cả chuỗi dừng ở 0% sau khi hủy ở menu chất lượng";
+"Threads could crash while saving to Photos" = "Lỗi Threads bị thoát khi đang lưu vào Ảnh";
+"The download progress at the top might not appear after allowing Photos access for the first time" = "Lỗi tiến trình tải ở phía trên không hiện sau khi cho phép truy cập Ảnh lần đầu";
+"Dragging to reorder while searching or filtering moved the wrong download" = "Lỗi di chuyển nhầm mục khi kéo để sắp xếp trong lúc tìm kiếm hoặc lọc";
+"Unrelated posts, or the reply you opened, could be hidden" = "Lỗi ẩn nhầm bài viết không liên quan hoặc phản hồi bạn đã mở";
+"A 24-hour or 7-day mute added again after it expired might not work" = "Lỗi quy tắc ẩn 24 giờ hoặc 7 ngày không có tác dụng khi thêm lại sau khi hết hạn";
+"Other" = "Khác";
+"The likes and replies row was cut off when sharing to a story" = "Lỗi hàng lượt thích và phản hồi ở dưới cùng bị cắt khi chia sẻ lên tin";
+"New accounts weren't recognized in Russian and Arabic" = "Lỗi không nhận ra tài khoản mới khi dùng tiếng Nga và tiếng Ả Rập";
+"The font, text size and defaults weren't restored correctly from a backup" = "Lỗi phông chữ, cỡ chữ và giá trị mặc định không được khôi phục đúng từ bản sao lưu";
+"Links and Quick Translate text containing “+” came out wrong" = "Lỗi liên kết và nội dung dịch nhanh có chứa “+” bị sai";
+"Sileo showed the wrong version number" = "Lỗi Sileo hiện sai số phiên bản";

@@ -1,0 +1,40 @@
+name: Feature suggestion / 功能建議
+description: Suggest an idea for ThreadsPulse / 提出新功能想法
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ThreadsPulse is maintained by one person in their spare time. Suggestions are welcome, but there is no promise any of them will be made, or when.
+        ThreadsPulse 由一個人利用空閒時間維護。歡迎提出建議，但不保證會實作，也不保證時間。
+
+        One idea per suggestion, and search existing issues first.
+        一則建議只寫一個想法，送出前請先搜尋是否已有人提過。
+  - type: checkboxes
+    id: ack
+    attributes:
+      label: Before you submit / 送出前
+      options:
+        - label: I understand this may not be made. / 我了解這項建議不一定會實作。
+          required: true
+        - label: I searched existing issues and this hasn't been suggested. / 我已搜尋過，沒有人提過相同建議。
+          required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea / 你的想法
+      description: What should it do? / 這個功能要做什麼？
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it's useful / 為什麼需要
+      description: What problem does it solve for you? / 它能解決你什麼問題？
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or examples / 截圖或範例
+      description: Optional / 選填

@@ -46,6 +46,7 @@ extern NSString *const TPKeyLanguage;   // 0 follow system · 1 English · 2 繁
 extern NSString *const TPKeySideloadFix;
 extern NSString *const TPKeyCopyProfile;
 extern NSString *const TPKeyPinTabBar;
+extern NSString *const TPKeyGlass;           // iOS 18 and earlier: glass tab bar and floating + button
 extern NSString *const TPKeySkipLaunchAnimation;
 extern NSString *const TPKeyShowVideoTime;
 extern NSString *const TPKeyVideoTimeStyle;  // 0 left "0:12 / 1:30", 1 right, 2 remaining (right), 3 split
@@ -93,6 +94,8 @@ extern NSString *const TPPrefsDidChangeNotification;
 // Muted rules (keywords, @authors, /regex/). Rules are separated by "," "，" "、" or new lines, except
 // that a /regex/ runs to its closing slash, so a regex may contain commas.
 + (NSArray<NSString *> *)parseMutedRules:(NSString *)raw;
+// Whether a rule is written as a /regex/ but can't be used as one.
++ (BOOL)isInvalidRegexRule:(NSString *)rule;
 // Rules whose time limit has passed are left out (and forgotten on the next save).
 + (NSArray<NSString *> *)mutedRules;
 + (void)setMutedRules:(NSArray<NSString *> *)rules;
@@ -120,7 +123,6 @@ extern NSString *const TPPrefsDidChangeNotification;
 
 + (NSData *)exportJSONData;
 // Returns how many settings were applied (-1: not a settings file). Muted rules and cached
-// authors in the file are merged in; their counts come back in *extra, if given.
-+ (NSInteger)importJSONData:(NSData *)data;
+// authors in the file are merged in; their counts come back in *rules and *authors, if given.
 + (NSInteger)importJSONData:(NSData *)data mutedRules:(NSInteger *)rules authors:(NSInteger *)authors;
 @end

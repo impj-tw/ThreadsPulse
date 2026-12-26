@@ -22,4 +22,6 @@
 // thread page's download button). It reappears as soon as that view goes away.
 @property (nonatomic, copy) NSString *tag;
 + (void)setHostedTag:(NSString *)tag hosted:(BOOL)hosted;
+// Whether any capsule, shown or hosted, is still working: a download, or originals being looked up for one.
++ (BOOL)anyWorking;
 @end

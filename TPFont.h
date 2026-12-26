@@ -47,6 +47,9 @@ UIFontDescriptor *TPFontDescriptorFallback(UIFontDescriptor *descriptor);
 + (NSString *)currentEntry;
 + (NSString *)currentFamily;
 + (void)setCurrentEntry:(NSString *)entry family:(NSString *)family;
+// Chooses the font named in a backup: the same import if it's still here, else an import or iOS
+// family of that name. An empty family is the system font. NO, and nothing changes, if there's none.
++ (BOOL)restoreFamily:(NSString *)family entry:(NSString *)entry;
 // For the settings row and the About page: the entry's name (with its variant when it has
 // several, "PingFang 注音 · TC"), the iOS family, or nil for the system font.
 + (NSString *)currentDisplayName;

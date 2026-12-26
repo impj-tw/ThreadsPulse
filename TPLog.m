@@ -1,6 +1,13 @@
 #import "TPLog.h"
 #import "TPPrefs.h"
 #import "TPVersion.h"
+#import "TPAuthorInfo.h"
+#import <UIKit/UIKit.h>
+#import <QuartzCore/QuartzCore.h>
+#include <mach/mach_time.h>
+#include <objc/runtime.h>
+#include <stdatomic.h>
+#include <sys/resource.h>
 #include <sys/time.h>
 #include <time.h>
 
@@ -174,5 +181,204 @@ void TPLogInstallCrashHandler(void) {
     dispatch_once(&once, ^{
         sTPPreviousHandler = NSGetUncaughtExceptionHandler();
         NSSetUncaughtExceptionHandler(&TPLogException);
+    });
+}
+
+#pragma mark - Scrolling performance
+
+BOOL gTPPerfOn;
+typedef struct { uint64_t calls, ticks, maxTicks; } TPPerfSlot;
+static TPPerfSlot gTPPerf[TPPerfKindCount];
+
+uint64_t TPPerfStartTime(void) { return gTPPerfOn ? mach_absolute_time() : 0; }
+
+void TPPerfAdd(TPPerfKind kind, uint64_t start) {
+    if (!gTPPerfOn || !start || kind >= TPPerfKindCount) return;
+    uint64_t d = mach_absolute_time() - start;
+    TPPerfSlot *s = &gTPPerf[kind];
+    s->calls++; s->ticks += d;
+    if (d > s->maxTicks) s->maxTicks = d;
+}
+
+void TPPerfCount(TPPerfKind kind) {
+    if (gTPPerfOn && kind < TPPerfKindCount) gTPPerf[kind].calls++;
+}
+
+static double TPPerfMs(uint64_t ticks) {
+    static mach_timebase_info_data_t tb;
+    if (!tb.denom) mach_timebase_info(&tb);
+    return (double)ticks * tb.numer / tb.denom / 1e6;
+}
+
+// Video decoding, counted from Threads' own decoder classes (FNF): frames put out by its software
+// AV1 decoder (dav1d) and decoder sessions started, software AV1 and hardware (VideoToolbox). These
+// run on the decoder's queues, so the counts are atomic. Only methods whose argument types are
+// plain (none, or one pointer) are counted, checked against the method's type encoding first; a
+// method that doesn't match is left alone and noted once in the log.
+static _Atomic uint64_t gTPAV1Frames, gTPAV1Sessions, gTPVTSessions;
+
+static BOOL TPPerfPlainType(const char *t) {
+    while (t && (*t == 'r' || *t == 'n' || *t == 'N' || *t == 'o' || *t == 'O' || *t == 'R' || *t == 'V')) t++;
+    return t && *t && strchr("vBcCsSiIlLqQ@#:^*", *t) != NULL;
+}
+
+typedef uintptr_t (*TPPerfIMP0)(id, SEL);
+typedef uintptr_t (*TPPerfIMP1)(id, SEL, void *);
+
+// Swaps in a counting implementation for a method taking no argument or one pointer. Returns a
+// line for the log saying what was done.
+static NSString *TPPerfCountMethod(const char *clsName, const char *selName, _Atomic uint64_t *counter) {
+    Class cls = objc_getClass(clsName);
+    SEL sel = sel_registerName(selName);
+    Method m = cls ? class_getInstanceMethod(cls, sel) : NULL;
+    if (!m) return [NSString stringWithFormat:@"%s %s: not found", clsName, selName];
+    unsigned n = method_getNumberOfArguments(m);
+    char ret[64] = {0}, arg[64] = {0};
+    method_getReturnType(m, ret, sizeof(ret));
+    if (n == 3) method_getArgumentType(m, 2, arg, sizeof(arg));
+    const char *enc = method_getTypeEncoding(m);
+    if (!TPPerfPlainType(ret) || n > 3 || (n == 3 && !(arg[0] == '^' || arg[0] == '@' || arg[0] == '*' || (arg[0] == 'r' && arg[1] == '^'))))
+        return [NSString stringWithFormat:@"%s %s: not counted (types %s)", clsName, selName, enc ?: "?"];
+    __block IMP orig = NULL;
+    IMP imp;
+    if (n == 2) {
+        imp = imp_implementationWithBlock(^uintptr_t(id self) {
+            atomic_fetch_add_explicit(counter, 1, memory_order_relaxed);
+            return ((TPPerfIMP0)orig)(self, sel);
+        });
+    } else {
+        imp = imp_implementationWithBlock(^uintptr_t(id self, void *a) {
+            atomic_fetch_add_explicit(counter, 1, memory_order_relaxed);
+            return ((TPPerfIMP1)orig)(self, sel, a);
+        });
+    }
+    // Added on the class itself if it only inherits the method, so the parent isn't changed.
+    if (class_addMethod(cls, sel, imp, enc)) {
+        Method parent = class_getInstanceMethod(class_getSuperclass(cls), sel);
+        orig = parent ? method_getImplementation(parent) : NULL;
+        if (!orig) return [NSString stringWithFormat:@"%s %s: no original", clsName, selName];
+    } else {
+        orig = method_setImplementation(m, imp);
+    }
+    return [NSString stringWithFormat:@"%s %s: counted", clsName, selName];
+}
+
+static void TPPerfHookVideo(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSArray *lines = @[
+            TPPerfCountMethod("FNFDecompressionSessionWithDav1d", "_outputDecodedPicture:", &gTPAV1Frames),
+            TPPerfCountMethod("FNFDecompressionSessionWithDav1d", "_initDav1dContext:", &gTPAV1Sessions),
+            TPPerfCountMethod("FNFDecompressionSessionWithVT", "_setupPixelBufferPool", &gTPVTSessions),
+        ];
+        TPLogWrite(@"perf", [@"video decode counters:\n" stringByAppendingString:[lines componentsJoinedByString:@"\n"]]);
+    });
+}
+
+// CPU time used by the whole app (all threads), for the share of the phone's cores it took.
+static double TPPerfProcessCPU(void) {
+    struct rusage u;
+    if (getrusage(RUSAGE_SELF, &u) != 0) return 0;
+    return u.ru_utime.tv_sec + u.ru_utime.tv_usec / 1e6 + u.ru_stime.tv_sec + u.ru_stime.tv_usec / 1e6;
+}
+
+// Counts frames and the ones that came late, and writes the report.
+@interface TPPerfTicker : NSObject
+@property (nonatomic, strong) CADisplayLink *link;
+@property (nonatomic) CFTimeInterval last, windowStart, maxFrame, lost;
+@property (nonatomic) NSUInteger frames, slow;
+@property (nonatomic) double cpuStart;
+@property (nonatomic) uint64_t av1Frames, av1Sessions, vtSessions;
+@end
+
+@implementation TPPerfTicker
+- (void)setRunning:(BOOL)on {
+    gTPPerfOn = on;
+    if (on) TPPerfHookVideo();   // left in place once added: only a counter
+    if (on && !self.link) {
+        self.link = [CADisplayLink displayLinkWithTarget:self selector:@selector(tick:)];
+        [self.link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+        [self reset];
+    } else if (!on && self.link) {
+        [self.link invalidate];
+        self.link = nil;
+    }
+}
+- (void)reset {
+    memset(gTPPerf, 0, sizeof(gTPPerf));
+    self.frames = self.slow = 0;
+    self.maxFrame = self.lost = 0;
+    self.last = 0;
+    self.windowStart = CACurrentMediaTime();
+    self.cpuStart = TPPerfProcessCPU();
+    self.av1Frames = atomic_load_explicit(&gTPAV1Frames, memory_order_relaxed);
+    self.av1Sessions = atomic_load_explicit(&gTPAV1Sessions, memory_order_relaxed);
+    self.vtSessions = atomic_load_explicit(&gTPVTSessions, memory_order_relaxed);
+}
+- (void)tick:(CADisplayLink *)link {
+    CFTimeInterval now = link.timestamp;
+    CFTimeInterval expected = link.duration > 0 ? link.duration : 1.0 / 60;
+    if (self.last > 0) {
+        CFTimeInterval dt = now - self.last;
+        if (dt < 1.0) {   // longer: the app was in the background
+            self.frames++;
+            if (dt > expected * 1.5) { self.slow++; self.lost += dt - expected; }
+            if (dt > self.maxFrame) self.maxFrame = dt;
+        }
+    }
+    self.last = now;
+    if (CACurrentMediaTime() - self.windowStart >= 5) {
+        // Only while the feed was in use; an idle screen writes nothing.
+        if (gTPPerf[TPPerfSize].calls || gTPPerf[TPPerfCell].calls || gTPPerf[TPPerfHeaderThreads].calls) [self report];
+        [self reset];
+    }
+}
+- (void)report {
+    TPPerfSlot *p = gTPPerf;
+    NSMutableString *m = [NSMutableString stringWithFormat:@"%.0f s · %lu frames, %lu slow (longest %.0f ms, %.0f ms lost) · author info: %@",
+        CACurrentMediaTime() - self.windowStart, (unsigned long)self.frames, (unsigned long)self.slow,
+        self.maxFrame * 1000, self.lost * 1000,
+        ![TPAuthorInfo enabled] ? @"off" : [TPAuthorInfo extraHeaderHeight] > 0 ? @"own line" : @"next to name"];
+    void (^line)(NSString *, TPPerfKind) = ^(NSString *name, TPPerfKind k) {
+        if (!p[k].calls) return;
+        [m appendFormat:@"\n%@: %llu× %.1f ms (longest %.2f ms)", name, p[k].calls, TPPerfMs(p[k].ticks), TPPerfMs(p[k].maxTicks)];
+    };
+    line(@"row size (ours)", TPPerfSize);
+    line(@"cells (ours)", TPPerfCell);
+    line(@"header layout (Threads)", TPPerfHeaderThreads);
+    line(@"header layout (ours)", TPPerfHeaderOurs);
+    line(@"name line layout (Threads)", TPPerfNameThreads);
+    line(@"badge placing", TPPerfBadge);
+    line(@"badge text built", TPPerfBadgeText);
+    line(@"re-measure batches", TPPerfGrowFlush);
+    [m appendFormat:@"\nrows re-measured after shown: %llu · posts laid out again: %llu · author info arrived: %llu",
+        p[TPPerfGrowRow].calls, p[TPPerfRelayout].calls, p[TPPerfInfoUpdate].calls];
+    // The phone's state and the app's CPU use: decoding video in software shows up here.
+    double secs = MAX(CACurrentMediaTime() - self.windowStart, 0.001);
+    double cpu = (TPPerfProcessCPU() - self.cpuStart) / secs * 100;
+    NSProcessInfo *pi = NSProcessInfo.processInfo;
+    NSArray *thermal = @[@"nominal", @"fair", @"serious", @"critical"];
+    NSInteger ts = pi.thermalState;
+    [m appendFormat:@"\nvideo: AV1 software frames %llu, AV1 software decoders started %llu, hardware decoders started %llu",
+        atomic_load_explicit(&gTPAV1Frames, memory_order_relaxed) - self.av1Frames,
+        atomic_load_explicit(&gTPAV1Sessions, memory_order_relaxed) - self.av1Sessions,
+        atomic_load_explicit(&gTPVTSessions, memory_order_relaxed) - self.vtSessions];
+    [m appendFormat:@"\nphone: app CPU %.0f%% (of %lu cores) · thermal %@ · Low Power Mode %@ · screen max %ld fps",
+        cpu, (unsigned long)pi.activeProcessorCount, ts >= 0 && ts < (NSInteger)thermal.count ? thermal[ts] : @"?",
+        pi.lowPowerModeEnabled ? @"on" : @"off", (long)UIScreen.mainScreen.maximumFramesPerSecond];
+    TPLogWrite(@"perf", m);
+}
+@end
+
+void TPPerfStart(void) {
+    static TPPerfTicker *ticker;
+    if (ticker) return;
+    ticker = [TPPerfTicker new];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [ticker setRunning:[TPPrefs boolForKey:TPKeyDebugToast]];
+        [NSNotificationCenter.defaultCenter addObserverForName:TPPrefsDidChangeNotification object:nil queue:NSOperationQueue.mainQueue
+                                                    usingBlock:^(__unused NSNotification *n) {
+            [ticker setRunning:[TPPrefs boolForKey:TPKeyDebugToast]];
+        }];
     });
 }

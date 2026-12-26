@@ -47,7 +47,7 @@ static NSString *TPPlainNotes(NSString *body) {
         NSRange r = [text rangeOfString:cut];
         if (r.location != NSNotFound) text = [text substringToIndex:r.location];
     }
-    if (text.length > 700) text = [[text substringToIndex:700] stringByAppendingString:@"…"];
+    if (text.length > 700) text = [[text substringToIndex:[text rangeOfComposedCharacterSequenceAtIndex:700].location] stringByAppendingString:@"…"];
     return [text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
 }
 
@@ -60,7 +60,8 @@ static NSString *TPPlainNotes(NSString *body) {
     [req setValue:[@"ThreadsPulse/" stringByAppendingString:TP_VERSION] forHTTPHeaderField:@"User-Agent"];
     [[[NSURLSession sharedSession] dataTaskWithRequest:req completionHandler:^(NSData *data, NSURLResponse *resp, NSError *err) {
         NSDictionary *j = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
-        NSString *tag = [j isKindOfClass:[NSDictionary class]] ? j[@"tag_name"] : nil;
+        if (![j isKindOfClass:[NSDictionary class]]) j = nil;
+        NSString *tag = j[@"tag_name"];
         NSString *version = [tag isKindOfClass:[NSString class]] ? [tag stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"vV "]] : nil;
         NSString *url = [j[@"html_url"] isKindOfClass:[NSString class]] ? j[@"html_url"] : nil;
         NSString *body = [j[@"body"] isKindOfClass:[NSString class]] ? j[@"body"] : nil;

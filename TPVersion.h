@@ -1,1 +1,1 @@
-#define TP_VERSION @"1.35.1"
+#define TP_VERSION @"1.36.0"

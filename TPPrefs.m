@@ -1,5 +1,6 @@
 #import "TPPrefs.h"
 #import "TPAuthorInfo.h"
+#import "TPFont.h"
 #import "TPVersion.h"
 
 NSString *const TPKeyBlockAds        = @"tp_block_ads";
@@ -30,6 +31,7 @@ NSString *const TPKeyClipboardMode   = @"tp_clipboard_mode";
 NSString *const TPKeyBannerPosition  = @"tp_banner_position";
 NSString *const TPKeyKeepFeed        = @"tp_keep_feed";
 NSString *const TPKeyPinTabBar       = @"tp_pin_tab_bar";
+NSString *const TPKeyGlass           = @"tp_glass";
 NSString *const TPKeySkipLaunchAnimation = @"tp_skip_launch_animation";
 NSString *const TPKeyShowVideoTime   = @"tp_show_video_time";
 NSString *const TPKeyVideoTimeStyle  = @"tp_video_time_style";
@@ -87,7 +89,7 @@ static NSString *const kSuite = @"com.example.threadspulse";
 
 static NSArray<NSString *> *TPBoolKeys(void) {
     return @[TPKeyBlockAds, TPKeyStripTracking, TPKeyShowDownloadBtn, TPKeyDebugToast,
-             TPKeyOriginalImage, TPKeySaveToAlbum, TPKeyKeepDownloadCopies, TPKeyThreadDownloadBtn, TPKeyDownloadPostOnly, TPKeyHideInCaptures, TPKeyAuthorInfo, TPKeyAuthorLocation, TPKeyAuthorJoined, TPKeyAuthorNewBadge, TPKeyAuthorOwnLine, TPKeyAuthorOutline, TPKeyAuthorJoinNumber, TPKeyAuthorDefaultName, TPKeyOriginalAvatar, TPKeyClipboardLinks, TPKeyConfirmLike, TPKeyKeepFeed, TPKeyHideFollowSuggest, TPKeyHideIGConnections, TPKeyPinTabBar, TPKeySkipLaunchAnimation, TPKeyShowVideoTime, TPKeyCopyProfile, TPKeySideloadFix, TPKeyBlockScreenshotDetect, TPKeyBlockAnalytics, TPKeyExternalBrowser, TPKeyHideIGButton, TPKeyHomeLongPress, TPKeyNoSeen, TPKeyKeepUnsent, TPKeyNoTyping, TPKeySeenOnReply, TPKeyHidePostFeedback, TPKeyHideSearchSuggest, TPKeyHideProfileSearch, TPKeyHideFeedSuggest, TPKeyNoAutoplay, TPKeyNoMusicAutoplay,
+             TPKeyOriginalImage, TPKeySaveToAlbum, TPKeyKeepDownloadCopies, TPKeyThreadDownloadBtn, TPKeyDownloadPostOnly, TPKeyHideInCaptures, TPKeyAuthorInfo, TPKeyAuthorLocation, TPKeyAuthorJoined, TPKeyAuthorNewBadge, TPKeyAuthorOwnLine, TPKeyAuthorOutline, TPKeyAuthorJoinNumber, TPKeyAuthorDefaultName, TPKeyOriginalAvatar, TPKeyClipboardLinks, TPKeyConfirmLike, TPKeyKeepFeed, TPKeyHideFollowSuggest, TPKeyHideIGConnections, TPKeyPinTabBar, TPKeyGlass, TPKeySkipLaunchAnimation, TPKeyShowVideoTime, TPKeyCopyProfile, TPKeySideloadFix, TPKeyBlockScreenshotDetect, TPKeyBlockAnalytics, TPKeyExternalBrowser, TPKeyHideIGButton, TPKeyHomeLongPress, TPKeyNoSeen, TPKeyKeepUnsent, TPKeyNoTyping, TPKeySeenOnReply, TPKeyHidePostFeedback, TPKeyHideSearchSuggest, TPKeyHideProfileSearch, TPKeyHideFeedSuggest, TPKeyNoAutoplay, TPKeyNoMusicAutoplay,
              TPKeyNoPullRefresh, TPKeyTabNoScrollTop, TPKeyTabNoRefresh, TPKeyAutoUpdateCheck, TPKeyMuteRefreshSound, TPKeyHideNewAccounts, TPKeyAlbumByAuthor, TPKeyBackupMutedRules, TPKeyBackupAuthors, TPKeyDuplicateWarn, TPKeyNameFromPost, TPKeyPostDate, TPKeyTimeSeconds, TPKeyTimeWeekdayFull];
 }
 static NSArray<NSString *> *TPIntKeys(void) {
@@ -125,7 +127,7 @@ static NSInteger TPIntMax(NSString *key) {
             TPKeyAuthorInfo: @NO, TPKeyAuthorLocation: @YES, TPKeyAuthorJoined: @YES, TPKeyAuthorNewBadge: @YES, TPKeyAuthorOwnLine: @YES, TPKeyAuthorOutline: @YES, TPKeyAuthorJoinNumber: @YES, TPKeyAuthorDefaultName: @YES,
             TPKeyPlaySpeed: @0,
             TPKeyConfirmLike: @NO,      TPKeyOriginalAvatar: @YES,  TPKeyClipboardLinks: @NO,  TPKeyClipboardMode: @0,  TPKeyBannerPosition: @0,
-            TPKeyHideFollowSuggest: @YES, TPKeyHideIGConnections: @YES, TPKeyPinTabBar: @NO, TPKeySkipLaunchAnimation: @NO, TPKeyShowVideoTime: @NO, TPKeyVideoTimeStyle: @0, TPKeyCopyProfile: @YES, TPKeySideloadFix: @YES, TPKeyBlockScreenshotDetect: @YES, TPKeyBlockAnalytics: @NO, TPKeyExternalBrowser: @NO, TPKeyHideIGButton: @NO, TPKeyHomeLongPress: @YES, TPKeyNoSeen: @NO, TPKeyKeepUnsent: @NO, TPKeyNoTyping: @NO, TPKeySeenOnReply: @YES, TPKeyHidePostFeedback: @YES, TPKeyHideSearchSuggest: @YES, TPKeyHideProfileSearch: @NO, TPKeyTheme: @0, TPKeyLanguage: @0, TPKeyHideFeedSuggest: @YES, TPKeyNoAutoplay: @NO, TPKeyNoMusicAutoplay: @NO, TPKeyKeepFeed: @NO,         TPKeyKeepFeedLimit: @0,
+            TPKeyHideFollowSuggest: @YES, TPKeyHideIGConnections: @YES, TPKeyPinTabBar: @NO, TPKeyGlass: @NO, TPKeySkipLaunchAnimation: @NO, TPKeyShowVideoTime: @NO, TPKeyVideoTimeStyle: @0, TPKeyCopyProfile: @YES, TPKeySideloadFix: @YES, TPKeyBlockScreenshotDetect: @YES, TPKeyBlockAnalytics: @NO, TPKeyExternalBrowser: @NO, TPKeyHideIGButton: @NO, TPKeyHomeLongPress: @YES, TPKeyNoSeen: @NO, TPKeyKeepUnsent: @NO, TPKeyNoTyping: @NO, TPKeySeenOnReply: @YES, TPKeyHidePostFeedback: @YES, TPKeyHideSearchSuggest: @YES, TPKeyHideProfileSearch: @NO, TPKeyTheme: @0, TPKeyLanguage: @0, TPKeyHideFeedSuggest: @YES, TPKeyNoAutoplay: @NO, TPKeyNoMusicAutoplay: @NO, TPKeyKeepFeed: @NO,         TPKeyKeepFeedLimit: @0,
             TPKeyNoPullRefresh: @NO,    TPKeyTabNoScrollTop: @NO,   TPKeyTabNoRefresh: @NO,     TPKeyAutoUpdateCheck: @YES,  TPKeyMuteRefreshSound: @NO,  TPKeyDownloadHistoryLimit: @0,  TPKeyHideNewAccounts: @NO,  TPKeyBackupMutedRules: @YES,  TPKeyBackupAuthors: @YES,  TPKeyFilterKeywords: @"",  TPKeyAlbumByAuthor: @NO,  TPKeyDuplicateWarn: @YES,  TPKeyNameFromPost: @YES,  TPKeyNameParts: @"",  TPKeyNameSeparator: @0,  TPKeyNameDateStyle: @0,  TPKeyPostDate: @YES,  TPKeyTimeParts: @"",  TPKeyTimeSeparator: @0,  TPKeyTimeYear: @1,  TPKeyTimeSeconds: @NO,  TPKeyTimeWeekdayFull: @NO,  TPKeyFontFamily: @"",  TPKeyFontScale: @100,
         }];
     });
@@ -155,27 +157,22 @@ static NSInteger TPIntMax(NSString *key) {
 }
 
 + (void)resetAll {
-    for (NSString *k in TPBoolKeys()) [[self defaults] removeObjectForKey:k];
-    for (NSString *k in TPIntKeys())  [[self defaults] removeObjectForKey:k];
-    [[self defaults] removeObjectForKey:TPKeyFilterKeywords];
-    [[self defaults] removeObjectForKey:TPKeyNameParts];
-    [[self defaults] removeObjectForKey:TPKeyTimeParts];
-    [[self defaults] removeObjectForKey:TPKeyFontFamily];
-    [[self defaults] removeObjectForKey:TPKeyFontEntry];
+    NSArray *keys = [[TPBoolKeys() arrayByAddingObjectsFromArray:TPIntKeys()]
+        arrayByAddingObjectsFromArray:@[TPKeyFilterKeywords, TPKeyNameParts, TPKeyTimeParts, TPKeyFontFamily, TPKeyFontEntry]];
+    for (NSString *k in keys) [[self defaults] removeObjectForKey:k];
     [[self defaults] removeObjectForKey:@"tp_filter_rule_expiry"];
+    // As when a setting is changed by hand, so what's on screen (author info, buttons) follows.
+    for (NSString *k in keys)
+        [NSNotificationCenter.defaultCenter postNotificationName:TPPrefsDidChangeNotification object:nil userInfo:@{ @"key": k }];
 }
 
 + (NSData *)exportJSONData {
     NSMutableDictionary *settings = [NSMutableDictionary dictionary];
     for (NSString *k in TPBoolKeys()) settings[k] = @([self boolForKey:k]);
     for (NSString *k in TPIntKeys())  settings[k] = @([self integerForKey:k]);
-    NSString *parts = [self stringForKey:TPKeyNameParts];
-    if (parts.length) settings[TPKeyNameParts] = parts;
-    NSString *timeParts = [self stringForKey:TPKeyTimeParts];
-    if (timeParts.length) settings[TPKeyTimeParts] = timeParts;
-    // Only the family name: imported font files aren't in the backup.
-    NSString *font = [self stringForKey:TPKeyFontFamily];
-    if (font.length) settings[TPKeyFontFamily] = font;
+    // Empty means the default, and is written too: importing it puts a changed one back.
+    // Of a font, only its name and which import it was: imported files aren't in the backup.
+    for (NSString *k in @[TPKeyNameParts, TPKeyTimeParts, TPKeyFontFamily, TPKeyFontEntry]) settings[k] = [self stringForKey:k] ?: @"";
     NSMutableDictionary *root = [@{ @"app": @"ThreadsPulse", @"version": TP_VERSION, @"settings": settings } mutableCopy];
     // Muted rules (with their time limits) and the authors already read: after a reinstall,
     // Author Info doesn't have to read everyone again.
@@ -194,8 +191,6 @@ static NSInteger TPIntMax(NSString *key) {
                                            options:NSJSONWritingPrettyPrinted | NSJSONWritingSortedKeys
                                              error:nil];
 }
-
-+ (NSInteger)importJSONData:(NSData *)data { return [self importJSONData:data mutedRules:NULL authors:NULL]; }
 
 + (NSInteger)importJSONData:(NSData *)data mutedRules:(NSInteger *)rulesOut authors:(NSInteger *)authorsOut {
     if (!data.length) return -1;
@@ -221,10 +216,9 @@ static NSInteger TPIntMax(NSString *key) {
         applied++;
     }
     if ([settings[TPKeyFontFamily] isKindOfClass:[NSString class]] && [settings[TPKeyFontFamily] length] < 200) {
-        [self setString:settings[TPKeyFontFamily] forKey:TPKeyFontFamily];
-        // Imported font files aren't in a backup: the name is looked up in iOS.
-        [self setString:@"" forKey:TPKeyFontEntry];
-        applied++;
+        // A font that isn't on this device (its files aren't in the backup) leaves the current one.
+        NSString *entry = [settings[TPKeyFontEntry] isKindOfClass:[NSString class]] ? settings[TPKeyFontEntry] : nil;
+        if ([TPFont restoreFamily:settings[TPKeyFontFamily] entry:entry]) applied++;
     }
     if ([settings[TPKeyTimeParts] isKindOfClass:[NSString class]] && [settings[TPKeyTimeParts] length] < 200) {
         [self setString:settings[TPKeyTimeParts] forKey:TPKeyTimeParts];
@@ -245,7 +239,8 @@ static NSInteger TPIntMax(NSString *key) {
             NSNumber *until = [e[@"until"] isKindOfClass:[NSNumber class]] ? e[@"until"] : nil;
             if (!r.length || [rules containsObject:r] || (until && until.doubleValue <= now)) continue;
             [rules addObject:r];
-            if (until) [self setExpiry:[NSDate dateWithTimeIntervalSince1970:until.doubleValue] forMutedRule:r];
+            // Also clears the old end time of a temporary mute that ran out here.
+            [self setExpiry:until ? [NSDate dateWithTimeIntervalSince1970:until.doubleValue] : nil forMutedRule:r];
             addedRules++;
         }
         if (addedRules) [self setMutedRules:rules];
@@ -287,14 +282,37 @@ static NSInteger TPIntMax(NSString *key) {
     return out;
 }
 
++ (BOOL)isInvalidRegexRule:(NSString *)rule {
+    if (!([rule hasPrefix:@"/"] && [rule hasSuffix:@"/"] && rule.length > 2)) return NO;
+    return ![NSRegularExpression regularExpressionWithPattern:[rule substringWithRange:NSMakeRange(1, rule.length - 2)] options:0 error:NULL];
+}
+
+// The saved list has one rule per line, so a /regex/ can hold a comma. Lists saved before 1.35.14 may
+// also separate rules with commas; they are read that way until the list is next saved.
+static NSString *const kTPRulesByLineKey = @"tp_filter_keywords_by_line";
+static NSArray<NSString *> *TPRulesFromLines(NSString *raw) {
+    NSMutableArray<NSString *> *out = [NSMutableArray array];
+    for (NSString *line in [raw componentsSeparatedByString:@"\n"]) {
+        NSString *t = [line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        if (t.length && ![out containsObject:t]) [out addObject:t];
+    }
+    return out;
+}
+
 static NSString *const kTPRuleExpiryKey = @"tp_filter_rule_expiry";   // rule -> end time (seconds since 1970)
 
 + (NSArray<NSString *> *)mutedRules {
     // Read for every row the feed builds: parse again only when the saved text changed.
     static NSString *lastRaw;
     static NSArray<NSString *> *lastParsed;
+    static BOOL lastByLine;
     NSString *raw = [self stringForKey:TPKeyFilterKeywords] ?: @"";
-    if (!lastParsed || ![raw isEqualToString:lastRaw]) { lastRaw = [raw copy]; lastParsed = [self parseMutedRules:raw]; }
+    BOOL byLine = [[self defaults] boolForKey:kTPRulesByLineKey];
+    if (!lastParsed || byLine != lastByLine || ![raw isEqualToString:lastRaw]) {
+        lastRaw = [raw copy];
+        lastByLine = byLine;
+        lastParsed = byLine ? TPRulesFromLines(raw) : [self parseMutedRules:raw];
+    }
     NSArray<NSString *> *all = lastParsed;
     NSDictionary *exp = [[self defaults] dictionaryForKey:kTPRuleExpiryKey];
     if (!exp.count) return all;
@@ -309,6 +327,7 @@ static NSString *const kTPRuleExpiryKey = @"tp_filter_rule_expiry";   // rule ->
 }
 
 + (void)setMutedRules:(NSArray<NSString *> *)rules {
+    [[self defaults] setBool:YES forKey:kTPRulesByLineKey];
     [self setString:[rules componentsJoinedByString:@"\n"] forKey:TPKeyFilterKeywords];
     NSDictionary *exp = [[self defaults] dictionaryForKey:kTPRuleExpiryKey];
     if (!exp.count) return;

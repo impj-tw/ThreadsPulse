@@ -2,7 +2,7 @@
 
 // Download history, kept between launches. One record per download (a post, a video or a
 // profile picture); each item keeps the links it was downloaded from so failed items can be
-// retried. With "Keep Copies" on, saved files are also kept in ThreadsPulse's own folder.
+// retried, and in a whole-thread download the @"code" and @"author" of its own post. With "Keep Copies" on, saved files are also kept in ThreadsPulse's own folder.
 extern NSString *const TPDownloadStoreDidChangeNotification;
 // Posted by the running download about twice a second. userInfo: record, progress (0–1), speed.
 extern NSString *const TPDownloadProgressNotification;
@@ -26,6 +26,8 @@ extern void (^TPDownloadOpenPost)(NSString *code, NSString *author);
 
 + (NSArray<NSDictionary *> *)records;              // newest first
 + (NSDictionary *)recordWithID:(NSString *)rid;
+// The post an item is from: @{ id (the record's), code, author }, code and author only if known.
++ (NSDictionary *)postForRecord:(NSString *)rid item:(NSInteger)index;
 // The newest post download of this code that is queued, running or saved at least one item.
 + (NSDictionary *)existingRecordForCode:(NSString *)code;
 + (NSInteger)failedRecordCount;                   // downloads with at least one failed item

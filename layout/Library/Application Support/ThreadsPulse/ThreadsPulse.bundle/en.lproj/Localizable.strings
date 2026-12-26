@@ -135,10 +135,6 @@
 /* - Prompts */
 "Playback allowed" = "Playback allowed";
 "Autoplay blocked" = "Autoplay blocked";
-"Tap: no video player found" = "Tap: no video player found";
-"Tap: replaying video" = "Tap: replaying video";
-"Tap: video is playing" = "Tap: video is playing";
-"Tap: video still not playing" = "Tap: video still not playing";
 
 /* Home Feed */
 
@@ -299,6 +295,8 @@
 "Post Time Format" = "Post Time Format";
 "Keep Tab Bar Visible" = "Keep Tab Bar Visible";
 "Scrolling won't hide the tab bar at the bottom; it always stays on screen" = "The bottom tab bar won't hide while scrolling";
+"Liquid Glass Tab Bar" = "Liquid Glass Tab Bar";
+"Makes the tab bar and the floating + button see-through, like on iOS 26" = "Makes the tab bar and the floating + button see-through, like on iOS 26";
 "Skip Launch Animation" = "Skip Launch Animation";
 "Hide the Threads logo animation when the app opens" = "Hide the Threads logo animation when the app opens";
 "Copy Profile Info" = "Copy Profile Info";
@@ -669,7 +667,9 @@
 "Import Font Files…" = "Import Font Files…";
 "Restart Threads to Apply?" = "Restart Threads to Apply?";
 "Threads closes; the new font is used when you open it again." = "Threads closes; the new font is used when you open it again.";
+"Threads closes; changes such as the font and post times fully apply when you open it again." = "Threads closes; changes such as the font and post times fully apply when you open it again.";
 "Restart Now" = "Restart Now";
+"Downloads that haven't finished will stop. Download them again after reopening Threads." = "Downloads that haven't finished will stop. Download them again after reopening Threads.";
 "%ld files couldn't be added. They may not be fonts." = "%ld files couldn't be added. They may not be fonts.";
 "Added %@" = "Added %@";
 "Text Size" = "Text Size";
@@ -679,11 +679,40 @@
 "Each import is kept on its own, even when fonts share a name. Touch and hold one to pick its variant, rename or delete it." = "Each import is kept on its own, even when fonts share a name. Touch and hold one to pick its variant, rename or delete it.";
 "Outline" = "Outline";
 "Draws a rounded outline around the info. When off, it's plain gray text like the post time." = "Draws a rounded outline around the info. When off, it's plain gray text like the post time.";
-"Use an iOS font or import your own for text in Threads, and change the text size" = "Use an iOS font or import your own for text in Threads, and change the text size";
-"Reads faster and more reliably and is kept for up to 60 days; the outline can now be turned off" = "Reads faster and more reliably and is kept for up to 60 days; the outline can now be turned off";
+"For iOS 16 to iOS 18: makes the tab bar and the floating + button see-through. On iOS 26 and later, this switch isn't shown in the settings" = "For iOS 16 to iOS 18: makes the tab bar and the floating + button see-through. On iOS 26 and later, this switch isn't shown in the settings";
+"Tap a video to open it full screen, or its sound icon to play it in place; videos you scroll back to don't start by themselves" = "Tap a video to open it full screen, or its sound icon to play it in place; videos you scroll back to don't start by themselves";
 "If Author Info's outline doesn't suit a font, turn off Outline in Author Info." = "If Author Info's outline doesn't suit a font, turn off Outline in Author Info.";
 "This hour's reading quota is used up, resumes in %ld min" = "This hour's reading quota is used up, resumes in %ld min";
 "Today's reading quota is used up, resumes in about %ld h" = "Today's reading quota is used up, resumes in about %ld h";
 "Paused after several failed reads in a row, resumes in %ld min" = "Paused after several failed reads in a row, resumes in %ld min";
-"Now also in Russian and Arabic" = "Now also in Russian and Arabic";
-"Debug Hints are also saved to a file in About, ready to share when you report a problem" = "Debug Hints are also saved to a file in About, ready to share when you report a problem";
+"Can save original-size photos, and each file's name, date, author and album follow its own post" = "Can save original-size photos, and each file's name, date, author and album follow its own post";
+"No longer affect profiles, search or activity" = "No longer affect profiles, search or activity";
+"New Features" = "New Features";
+"Improvements" = "Improvements";
+"Fixes" = "Fixes";
+"After importing or resetting settings, asks whether to restart Threads" = "After importing or resetting settings, asks whether to restart Threads";
+"Also applies to posts older than 7 days" = "Also applies to posts older than 7 days";
+"Shows “@author +N” for downloads with several authors, and warns about unfinished downloads before restarting or clearing the cache" = "Shows “@author +N” for downloads with several authors, and warns about unfinished downloads before restarting or clearing the cache";
+"The menu on iOS 26 and iPad now has Cancel Download" = "The menu on iOS 26 and iPad now has Cancel Download";
+"Overly complex patterns no longer freeze the home feed, and an invalid rule added from a post's menu is pointed out" = "Overly complex patterns no longer freeze the home feed, and an invalid rule added from a post's menu is pointed out";
+"Smoother scrolling when shown on its own line" = "Smoother scrolling when shown on its own line";
+"These problems are fixed in this version" = "These problems are fixed in this version";
+"With Disable Autoplay on, videos could open to a black screen" = "With Disable Autoplay on, videos could open to a black screen";
+"Notifications had no text in re-signed IPAs built with this project" = "Notifications had no text in re-signed IPAs built with this project";
+"Signing in or signing up could get stuck on follow suggestions" = "Signing in or signing up could get stuck on follow suggestions";
+"The date above notepad-style posts was treated as part of the post" = "The date above notepad-style posts was treated as part of the post";
+"Author Info was squeezed by the QR code used for screenshots" = "Author Info was squeezed by the QR code used for screenshots";
+"The kept file was lost when Download Again was canceled or failed" = "The kept file was lost when Download Again was canceled or failed";
+"Video conversion could get stuck, for example after leaving Threads and coming back" = "Video conversion could get stuck, for example after leaving Threads and coming back";
+"Thread downloads stayed at 0% after canceling the quality menu" = "Thread downloads stayed at 0% after canceling the quality menu";
+"Threads could crash while saving to Photos" = "Threads could crash while saving to Photos";
+"The download progress at the top might not appear after allowing Photos access for the first time" = "The download progress at the top might not appear after allowing Photos access for the first time";
+"Dragging to reorder while searching or filtering moved the wrong download" = "Dragging to reorder while searching or filtering moved the wrong download";
+"Unrelated posts, or the reply you opened, could be hidden" = "Unrelated posts, or the reply you opened, could be hidden";
+"A 24-hour or 7-day mute added again after it expired might not work" = "A 24-hour or 7-day mute added again after it expired might not work";
+"Other" = "Other";
+"The likes and replies row was cut off when sharing to a story" = "The likes and replies row was cut off when sharing to a story";
+"New accounts weren't recognized in Russian and Arabic" = "New accounts weren't recognized in Russian and Arabic";
+"The font, text size and defaults weren't restored correctly from a backup" = "The font, text size and defaults weren't restored correctly from a backup";
+"Links and Quick Translate text containing “+” came out wrong" = "Links and Quick Translate text containing “+” came out wrong";
+"Sileo showed the wrong version number" = "Sileo showed the wrong version number";

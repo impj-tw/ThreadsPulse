@@ -6,8 +6,8 @@
 + (NSString *)debugReportForVideoView:(UIView *)view player:(id)playerHint;
 + (void)showReport:(NSString *)text;
 
-+ (void)downloadItems:(NSArray<NSDictionary *> *)items;
-// context: code, author, kind (@"post" / @"avatar") for the download history; retry, quiet.
+// context: code, author, kind (@"post" / @"avatar") for the download history; retry, quiet. Items from
+// several posts each carry their own @"code" and @"author" (@"" when not known).
 + (void)downloadItems:(NSArray<NSDictionary *> *)items context:(NSDictionary *)context;
 
 // Download manager: the queue and the running download.
@@ -17,10 +17,8 @@
 + (NSArray<NSString *> *)activeRecordIDs;   // more than one while a video converts and the next post downloads
 + (NSArray<NSString *> *)queuedRecordIDs;
 + (void)removeQueuedRecord:(NSString *)recordID;
-+ (void)moveQueuedRecordFrom:(NSInteger)from to:(NSInteger)to;
++ (void)moveQueuedRecord:(NSString *)recordID nextTo:(NSString *)otherID after:(BOOL)after;
 + (void)cancelRecord:(NSString *)recordID;
-+ (void)downloadVideoURL:(NSURL *)url;
-+ (void)downloadVideoURL:(NSURL *)url dash:(NSDictionary *)dash;
 + (void)downloadVideoURL:(NSURL *)url dash:(NSDictionary *)dash context:(NSDictionary *)context;
 
 // High-quality DASH streams (separate video + audio). Returns nil when the setting is off, no
@@ -37,11 +35,11 @@
 + (void)appendPendingReport:(NSString *)report;
 + (id)safeValue:(id)obj key:(NSString *)key;
 + (id)ivarValue:(id)obj name:(NSString *)name;
-+ (void)toast:(NSString *)text;
 + (UIViewController *)topViewController;
 
 // File names for saved media ("Name Files From Post"). Parts: author, country, date, time, code,
-// index, threads. Returns every part in the user's order with whether it is on.
+// index, threads. Returns every part in the user's order with whether it is on. country: nil looks up the
+// author's, so names are made on the main queue only.
 + (NSArray<NSDictionary *> *)fileNameParts;            // @{ id, on }
 + (void)setFileNameParts:(NSArray<NSDictionary *> *)parts;
 + (NSString *)fileNameWithAuthor:(NSString *)author country:(NSString *)country date:(NSDate *)date

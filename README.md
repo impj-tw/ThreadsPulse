@@ -2,7 +2,7 @@
 
 **English** | [繁體中文](README.zh-TW.md)
 
-An iOS tweak for Threads (`com.burbn.barcelona`). Current version: **1.35.1**
+An iOS tweak for Threads (`com.burbn.barcelona`). Current version: **1.36.0**
 
 No jailbreak needed: build your own Threads IPA with ThreadsPulse injected using GitHub Actions, then install it with your own signing tool.
 
@@ -17,7 +17,7 @@ No jailbreak needed: build your own Threads IPA with ThreadsPulse injected using
 | | Hide Buttons in Screenshots | ThreadsPulse buttons don't appear in screenshots or screen recordings |
 | Media Download | Download Button | ↓ at the top-right of a post: tap to download all photos and videos (several files at once); long-press to choose photos or videos only, see the post text or open the download manager |
 | | Only on Post Pages | Hides the download button in feeds and on profiles; it appears after you open a post (off by default) |
-| | Thread Download Button | At the top-right of a thread page: tap to scroll through the whole thread and download every photo and video, replies included. Progress shows under the top bar; stop or cancel while it works, long-press to open the download manager |
+| | Thread Download Button | At the top-right of a thread page: tap to scroll through the whole thread and download every photo and video, replies included. Each file goes by its own post (name, date, author), and photos follow Download Original Size. Progress shows under the top bar; stop or cancel while it works, long-press to open the download manager |
 | | Download Manager | Active downloads, a queue (pause, reorder, remove), failed items to retry and history grouped by day; search by author or post code and filter by videos, photos or failed |
 | | Full-Screen Download | In full-screen view, ↓ sits next to "⋯": tap to save the image or video on screen; long-press to save all images or all videos in the post |
 | | Download Original Size | Fetches the highest resolution from the web version; WebP is converted to JPEG for Photos |
@@ -57,7 +57,7 @@ No jailbreak needed: build your own Threads IPA with ThreadsPulse injected using
 | | Instagram Connections Pop-ups | Stop "Follow your Instagram connections" from popping up automatically |
 | | Post Interest Prompts | Stop asking if you're interested in posts |
 | Hidden Items: Content Filters | Hide New Accounts | Hide feed posts from accounts joined within the last 2 months (requires Author Info) |
-| | Muted Keywords | Applies to the home feed and replies; supports keywords, @authors and /regex/ patterns (with examples), several at once separated by `,` `，` or `、`, muted permanently, for 24 hours or for 7 days, with hit counts per rule and today's hidden count. A hidden post leaves a "1 post hidden · reason / Show" line |
+| | Muted Keywords | Applies to posts in the home, custom and community feeds and to replies, not to profiles, search or activity; supports keywords, @authors and /regex/ patterns (with examples), several at once separated by `,` `，` or `、`, muted permanently, for 24 hours or for 7 days, with hit counts per rule and today's hidden count. A hidden post leaves a "1 post hidden · reason / Show" line |
 | Hidden Items: Interface Buttons | Search Button | Hide the search button on profiles (off by default) |
 | | Instagram Button | Hide the Instagram button on profiles (off by default) |
 | Links | Detect Copied Links | When you come back or switch accounts, detect a copied Threads link and open it |
@@ -72,16 +72,17 @@ No jailbreak needed: build your own Threads IPA with ThreadsPulse injected using
 | | Post Time Format | Build your own: turn relative time, weekday, date and time on or off and drag them into order, pick the separator, when to show the year, a short or full weekday and whether to show seconds, with a live preview (e.g. `3h · 27 Nov 15:59`) |
 | | Font | Use one of iOS's fonts or import your own .ttf / .otf / .ttc files for text in Threads; each weight maps to the closest one in the family (variable fonts supported). Each import is kept on its own, so fonts with the same name (like several "PingFang" fonts) can all be kept; touch and hold one to pick its regional variant (TC / HK / SC), rename or delete it. Text size can be set on the same page (80%–130%). Applies after restarting Threads |
 | | Keep Tab Bar Visible | Scrolling won't hide the tab bar at the bottom |
+| | Liquid Glass Tab Bar | iOS 18 and earlier: makes the tab bar and the floating + button see-through, like on iOS 26 (off by default). iOS 17 and newer also bend what is behind the edge; iOS 16 shows frosted glass |
 | | Skip Launch Animation | Hides the Threads logo animation when the app opens (off by default) |
 | | Post Text Menu | Long-press "⋯" at the top-right of a post, or choose Post Text in the download button's menu: select text, quick-translate, copy, or mute the author or a keyword; for a quoted post it reads the quoted post |
 | | Copy Profile Info | On a profile, long-press the name, username, bio or profile picture to copy the name, username or bio |
 | | Long-Press Home Tab for Settings | Long-pressing the Home tab at the bottom opens ThreadsPulse settings instead (on by default) |
-| Backup | Export / Import Settings | Export your settings, muted rules and the authors already read to a JSON file, and import it after reinstalling or on another device; choose whether to include muted rules and author info, which are merged with what you have on import |
+| Backup | Export / Import Settings | Export your settings, muted rules and the authors already read to a JSON file, and import it after reinstalling or on another device; choose whether to include muted rules and author info, which are merged with what you have on import. Asks whether to restart Threads after an import |
 | Advanced | Debug Hints | Turn on when a feature stops working. Hints show which features are active and are saved to Debug Log in About, to help report problems |
 | | Clear Cache | Lists each kind of cache (temporary files, network cache, download leftovers, images, videos, other) with its size so you can pick what to clear. Temporary files and download leftovers clear right away; the rest clear after Threads reopens. iOS folders, media for messages being sent and per-account data are never touched. Your login, settings, drafts and download history are kept |
 | | Analytics Log | Shows the usage data Threads collects and what it contains: a ranking of events with plain-language descriptions and the latest payload of each, ready to copy. The log never leaves your device |
 | | Welcome Screen | See how to open ThreadsPulse settings again |
-| | What's New | See this version's new features again (shown once automatically after an update) |
+| | What's New | See this version's new features, improvements and fixes again (shown once automatically after an update) |
 | | Check for Updates Automatically | Checks GitHub once a day and shows an alert when a new version is out, with Download, Later and Skip This Version |
 | | Sideload Compatibility Fix | Keeps you signed in and app group data working after re-signing. Only active on re-signed apps |
 
@@ -95,7 +96,7 @@ No jailbreak needed: build your own Threads IPA with ThreadsPulse injected using
 
 **Discussion Group**: "Join the Telegram Group" at the bottom of the settings page, to report bugs, suggest features or chat with other users.
 
-**About** (last row of the Backup / Advanced card on the main page, with the version beside it): shows the ThreadsPulse version, Threads version, bundle ID, device model and iOS version with its build number, with Copy All Info, Debug Log (share or clear the file Debug Hints are written to, with author info diagnostics and device details; crash reasons are kept even with Debug Hints off; past about 1 MB only the newest part is kept), Check for Updates, a link to the source on GitHub, and Report on GitHub, which opens a new GitHub issue with this information filled in. Reset All Settings is at the bottom of this page.
+**About** (last row of the Backup / Advanced card on the main page, with the version beside it): shows the ThreadsPulse version, Threads version, bundle ID, device model and iOS version with its build number, with Copy All Info, Debug Log (share or clear the file Debug Hints are written to, with author info diagnostics and device details; crash reasons are kept even with Debug Hints off; past about 1 MB only the newest part is kept), Check for Updates, a link to the source on GitHub, and Report on GitHub, which opens a new GitHub issue with this information filled in. Reset All Settings is at the bottom of this page and asks whether to restart Threads afterwards.
 
 **Settings**: tap **〰 Pulse** at the top-right of Threads' Settings page, long-press the Home tab at the bottom, or long-press anywhere with three fingers for 1 second. A welcome screen explains these the first time you open Threads.
 
@@ -113,7 +114,7 @@ No jailbreak needed: build your own Threads IPA with ThreadsPulse injected using
 
 | Variant | For | Contents |
 |---|---|---|
-| **sideload** | Certificate signing: ESign, Feather, Sideloadly with a paid developer account, etc. | Keeps Threads' own extensions (widgets, share, etc.) and adds the "Open in Threads" Safari extension |
+| **sideload** | Certificate signing: ESign, Feather, Sideloadly with a paid developer account, etc. | Keeps Threads' own extensions (widgets, share, etc.), adds the "Open in Threads" Safari extension, and fixes notifications that lose their text after re-signing |
 | **noplugins** | **Free Apple IDs** with SideStore, AltStore, etc. | Removes all extensions. Free accounts can't sign extensions and have a limited number of App IDs |
 
 **"Open in Threads" Safari extension**: a sideloaded Threads can't receive universal links, so tapping a threads.com link in Safari just stays on the web page. This extension turns threads.com / threads.net links into Threads app links and opens them: posts open the post, profiles open the profile.
@@ -204,7 +205,8 @@ python3 scripts/inject_ipa.py -i Threads.ipa -d .theos/obj/ThreadsPulse.dylib -b
 2. Adds an `LC_LOAD_DYLIB` load command (`@executable_path/Frameworks/ThreadsPulse.dylib`) to the Threads executable, skipping it if already there.
 3. Checks that the app is decrypted (`cryptid` in `LC_ENCRYPTION_INFO_64`) and stops if it isn't.
 4. `--appex` copies an extension into `PlugIns/` (removing any signing data inside it); `--no-plugins` removes `PlugIns/`, `Extensions/` and `Watch/`.
-5. Repacks an **unsigned** IPA for your signing tool to sign.
+5. Fixes the notification text (Threads 460 and later, see "Notification fix" in [Implementation notes](#implementation-notes)). Not needed with `--no-plugins`, which has no notification extension. If it doesn't recognise the file's layout, it only prints a warning and changes nothing.
+6. Repacks an **unsigned** IPA for your signing tool to sign.
 
 It only uses the Python standard library; nothing else to install.
 
@@ -218,25 +220,34 @@ ThreadsPulse/
 ├── control                         Package info
 ├── ThreadsPulse.plist              Injection target (com.burbn.barcelona)
 ├── Tweak.x                         All hooks (Logos)
+├── TPGlass.x/.h, TPGlassMesh.h     Liquid Glass Tab Bar and Keep Tab Bar Visible below iOS 26
 ├── TPPrefs.h/.m                    Settings storage, defaults, export / import
 ├── TPURLCleaner.h/.m               URL tracking removal
 ├── TPDownloader.h/.m               URL selection, downloads, WebP → JPEG, DASH 1080p (merge / VP9 & AV1 conversion), diagnostics
+├── TPDownloadManager.h/.m          Download history and the download manager
+├── TPCapsule.h/.m                  Download progress pill at the top of the screen
 ├── TPHUD.h/.m                      Progress view, toasts, prompt banner
 ├── TPUI.h/.m                       Round frosted buttons, long-press menus, haptics, theme colors
 ├── TPSettingsViewController.h/.m   Settings page
-├── TPWelcomeViewController.h/.m    Full-screen welcome screen shown on first launch
+├── TPWelcomeViewController.h/.m    Welcome screen on first launch, What's New after an update
+├── TPAuthorInfo.h/.m               Author info: reading, cache, badge next to names
+├── TPAuthorStatsViewController.h/.m Location Stats
+├── TPFont.h/.m                     Custom Font and text size
 ├── TPLocalization.h/.m             TPL() localization
 ├── TPSideloadFix.h/.m              Sideload compatibility fix (keychain, app groups)
 ├── TPUpdateChecker.h/.m            Checks GitHub Releases for a new version
 ├── vendor/libvpx/                  Prebuilt VP9 decoder (arm64 iOS, static) + headers, LICENSE
 ├── vendor/dav1d/                   Prebuilt AV1 decoder (arm64 iOS, static) + headers, COPYING
+├── TPLog.h/.m                      Debug log file
 ├── TPVersion.h                     Version number (change it only here)
 ├── ThirdPartyLicenses/             Licenses of borrowed material (lee-su-threads)
 ├── scripts/inject_ipa.py           Injects the tweak into an IPA
+├── scripts/binary_strings.py       Converts the translations before a .deb is built on Linux
 ├── OpenThreadsSafariExtension/     "Open in Threads" Safari extension (sideload variant only)
 │   ├── OpenInThreadsHandler.m      Native side (only lets the extension load)
 │   └── Resources/                  content.js (link conversion and redirect), manifest.json, icons
 ├── .github/
+│   ├── ISSUE_TEMPLATE/             Issue forms
 │   ├── actions/setup-theos/        Shared: installs Theos and the iOS SDK
 │   └── workflows/
 │       ├── build.yml               Builds the tweak (zip / deb)
@@ -247,7 +258,10 @@ ThreadsPulse/
     ├── zh-Hant.lproj/Localizable.strings
     ├── zh-Hans.lproj/Localizable.strings
     ├── ja.lproj/Localizable.strings
-    └── ko.lproj/Localizable.strings
+    ├── ko.lproj/Localizable.strings
+    ├── vi.lproj/Localizable.strings
+    ├── ru.lproj/Localizable.strings
+    └── ar.lproj/Localizable.strings
 ```
 
 ## Localization
@@ -269,9 +283,11 @@ ThreadsPulse/
 - **Keep Feed Position**: passes 0 seconds to `applicationWillWarmStartWithTimeIntervalSinceBackgrounded:` (home feed and `BCNAppViewController`), sets the feed's `lastBgTime` to now before it comes to the foreground, and raises the server thresholds in `IGFeedRefreshInstructionsStore` to the keep time.
 - **Pull to refresh**: in the home feed's `scrollViewDidScroll:`, the offset is kept from going past the top while dragging, so the refresh control never triggers.
 - **Home tab**: with the new tab bar (`BCNLucentTabBarCoordinator`), re-selecting the same tab first checks whether the feed is at the top, then decides whether Threads gets to handle the tap (`tabBarController:shouldSelectTab:`, `didSelectTab:previousTab:`, `handleTabBarDoubleTap:`). The legacy tab bar (`BCNLegacyTabBarController`) decides in Swift where it can't be intercepted, so the tap time is recorded and upward scrolls / refreshes of the feed are blocked for 1 s. These fallback hooks are only installed the first time the legacy tab bar is tapped.
-- **Keep Tab Bar Visible**: keeps `scrollViewDidScroll:` / `scrollViewDidEndScrolling:` from reaching `BCNLucentTabBarCoordinator`, and sets iOS 26's `tabBarMinimizeBehavior` to never.
+- **Keep Tab Bar Visible**: on iOS 26, keeps `scrollViewDidScroll:` / `scrollViewDidEndScrolling:` from reaching `BCNLucentTabBarCoordinator`, and sets `tabBarMinimizeBehavior` to never. On older systems (`TPGlass.x`), `BCNRootViewController`'s `moveDownTabBarToOffset:percentTransitioned:` always gets 0, and the floating + button behind the bar stays hidden.
+- **Liquid Glass Tab Bar** (`TPGlass.x`; nothing is hooked while this switch and Keep Tab Bar Visible are off, or on iOS 26 and newer): `IGTabBar` keeps its size, so page insets and hiding while scrolling don't change; its own background is cleared and a glass capsule is placed behind its buttons, which are moved into it after Threads' layout. Touches beside and below the capsule go to the posts. `BCNFloatingButton` gets the same glass inside its `backgroundView` and an icon in the text colour; on the feed, where Threads keeps it behind the bar, it fades in as the bar slides away. On iOS 17 and newer the glass is a `CABackdropLayer` with blur and saturation filters and a mesh transform that takes the picture from further inside near the edge (`TPGlassMesh.h`); iOS 15 and 16, or a system without these private classes, use a `UIVisualEffectView`. The system composites both, so no work is done per frame. Reduce Transparency makes it solid; Threads' own special styles (Threads 95) are left alone.
 - **Skip Launch Animation**: hides `BCNLaunchAnimationView` and the view of `BCNLaunchScreenAnimationViewController` (the animation Threads enables remotely as `bcn_ios_native_launch_animation`), so the feed shows through right away. iOS's own launch screen, shown before any code runs, can't be changed.
 - **Sideload Compatibility Fix**: on load, stores a probe item in the keychain and reads back the access group the system actually assigned. It only activates when the Team ID isn't Meta's (`MH9GU9K5PX`). It rewrites `SecItemAdd` / `CopyMatching` / `Update` / `Delete` in the symbol pointer tables of the app's own images (main executable and `Frameworks/`) to swap Threads' access groups for the usable one, and falls back to `Library/ThreadsPulseAppGroups/<group>` when `containerURLForSecurityApplicationGroupIdentifier:` returns nil. Threads doesn't use iCloud, so CloudKit isn't touched.
+- **Notification fix** (`inject_ipa.py`, sideload IPA only): Threads 460 added a step named `ig_logged_out_suppression` to its notification extension. It looks for the recipient in the signed-in accounts stored in the `group.com.burbn.instagram` app group and, if they aren't there, replaces the text with "You have new notifications on Threads". A re-signed extension can't open that group, so every notification was replaced. When the IPA is packed, the function that decides whether the step runs is changed to always return NO (8 bytes). Its place is looked up from the step's record and the function table in the extension, not hard-coded.
 - **Copy Profile Info**: copies the name (`fullNameLabel`), username (`usernameLabel`, without `@`) or bio. Adds long-press gestures to the profile picture, `fullNameLabel`, `usernameLabel` and `IGProfileBioView` in `BCNProfileHeaderView`. The full bio comes from `_fullCollapsibleBioString` (when collapsed) or `_stringForView`. When the feature is off the gestures don't begin, so Threads' own long-press works as usual.
 - **Hide Search / Instagram Button**: hides `$__lazy_storage_$_searchButton` and `$__lazy_storage_$_appSwitcherButton` of `BCNProfileViewController` in `viewDidLayoutSubviews`, together with any wrapper view that holds only them. Inside a stack view the gap closes by itself; otherwise the buttons in the same row are shifted with a transform to fill it (when both are hidden, the larger shift is used rather than the sum).
 - **Suggested Accounts / Search Suggestions**: `BCNAYMFSectionController` (the "Suggested for you" unit) is checked by its `placement`: 0 (home feed) and 3 (profiles) follow Suggested Accounts, 2 (search page) follows Search Suggestions.
@@ -285,9 +301,9 @@ ThreadsPulse/
 - **Keep Unsent Messages**: an incoming unsend is handled by Swift's `BCNSlideDeleteMessageHandler`, which reaches the local store through `MDCoreDeltaApplyingBridge` (created with the handler's type name). When the setting is on, the delete commands returned by `mutationCommandsForDeltaWithRequestedState:…` for that handler are removed, so the message stays on your device and is marked "Unsent" right away (the label stays even if you turn the setting off later). Messages that were already removed, or that disappear when the chat is fully reloaded from the server, can't be brought back.
 - **Block Analytics**: usage events are dropped where they are collected (`-[FBAnalyticsCoreLogger _captureAnalyticsEvent:]`, `_captureAnalyticsEventForBatchUpload:`, and `_shouldStreamEvent:` returns NO), and uploads of anything already stored go through Meta's own `FBAnalyticsNoOpNetworkConfigurator` instead of `IGAnalyticsNetworkConfigurator`, so no request is sent. Normal API calls (login, posting, loading the feed) don't go through this path.
 - **Analytics Log**: `_captureAnalyticsEvent:` counts each `FBAnalyticsEvent` by `eventName` and keeps the latest event object of each kind; `eventPayload` is only read when you open the log. Everything stays in memory and is cleared when the app closes.
-- **Disable Autoplay**: when a feed video scrolls into view (`-[IGFNFVideoPlayer playWithReason:callsiteContext:]`, reason 1), Threads is allowed to start playback as usual so its UI (including the sound icon) appears, but the underlying `FNFPlayer` is held: its first `play` runs with volume 0 so Threads reaches "initial play" and shows the sound icon, then it is paused on the first frame (`videoPlayerDidInitialPlay:`); later `play` / `playWithContext:` calls are ignored. Tapping the video (a touch that barely moved, so scrolling doesn't count) releases the hold and starts `FNFPlayer`. Other play reasons (full screen, etc.) and videos outside the feed play as usual. Once started, the same player isn't held again until it's stopped. The single-video download button now reads the URL from nearby data objects first, so videos that never played can still be downloaded.
+- **Disable Autoplay**: Threads prepares every video on screen and starts only the one in the middle, with `-[IGVideoView startPlaybackWith:]` (reason 1). For a feed video, that call is answered with `preparePlayback` instead, so the video stays in the state Threads already gives the others, and Threads' own play button (`lazyPlayButton` of `BCNVideoView`) is shown on it, along with the sound icon (`audioToggleButton`) if the video has sound; Threads itself shows that icon only when a video starts playing. Tapping the video opens it in full screen, where it plays as usual; if nothing opens, it plays in place. Tapping the sound icon switches the sound as usual and plays the video in place. Once started, the same player isn't stopped from playing again until Threads stops it or its post is scrolled away, so a video goes on playing when you return from full screen but has to be tapped again after scrolling past it (Threads only pauses such a video and hands the same player back). Other start reasons and videos outside the feed aren't touched. The single-video download button reads the URL from nearby data objects first, so videos that never played can still be downloaded.
 - **Author Info**: calls Threads' own `BKSharedAsyncActionDataFetcher` with `com.bloks.www.text_post_app.about_this_profile_async_action` to get "About this profile", then reads the country (the `about_this_profile_country` state) and the "Joined" row from the returned Bloks layout. The request needs a `BKObjectSet` that carries the signed-in session: the `IGUserSession` and `PNPandoGraphQLService` are noted at launch and assembled into one (with an `IGSessionContext`); if the first try crashes this is disabled for good and the set Threads creates when it opens a Bloks screen is borrowed instead. The author ID is the Swift `userPk` of `BCNFeedItemHeaderProfilePicture`. Rate-limit protection: one author at a time, about 1 s apart; use is counted across launches, at most 450 requests an hour and 2,000 a day, pausing until the window resets when either runs out; a 429, `feedback_required` or spam response pauses reading for 1 hour; 3 / 4 / 5+ failures in a row pause it for 5 min / 15 min / 1 hour, and Read Status & Cache says which kind of pause it is. Results with a location are cached for 60 days, without one for 7 days, and an expired one is still shown for up to 90 days while it's read again. Own line: when `BCNFeedSectionController` builds the name row's cell its row is remembered, and `sizeForItemAtIndex:` adds one line of height before the section is re-laid out.
-- **Hide Follow Suggestions**: intercepts `presentViewController:` when `BCNUserRecommendationsViewController` is presented as a sheet; pushed pages aren't affected.
+- **Hide Follow Suggestions**: intercepts `presentViewController:` when `BCNUserRecommendationsViewController` is presented as a sheet; pushed pages aren't affected. The steps after signing in or signing up on Threads 460 (`BCNPostOnboardingStepsViewController`) wait for these screens to close before opening the feed, so they aren't blocked there. The same goes for the next item.
 - **Hide Instagram Connections**: same approach for `BCNRecommendedAccountsViewController` , `BCNFollowListPrefollowViewController` and the `BCNPrefollowing` screens ("Follow your Instagram connections").
 - **Disable Music Autoplay**: post music plays through `IGAudioPlayer` / `IGStatelessAudioPlayer`. `startPlaybackWith:` is held unless the music row was just tapped; turning the speaker on (`setAudioEnabled:with:`) right after a tap starts a held player with its own start reason.
 - **Show Video Time**: a label above `scrubberView` in `BCNVideoControlsView`, updated four times a second from `progress` × `totalDuration` while the controls are on screen (Swift sets the progress directly, past the ObjC setter). Hidden while Threads shows its own elapsed / remaining labels (during scrubbing).

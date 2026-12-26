@@ -135,10 +135,6 @@
 /* - 操作提示 */
 "Playback allowed" = "已允許播放";
 "Autoplay blocked" = "已擋下自動播放";
-"Tap: no video player found" = "點擊：找不到影片播放器";
-"Tap: replaying video" = "點擊：重新播放影片";
-"Tap: video is playing" = "點擊：影片已開始播放";
-"Tap: video still not playing" = "點擊：影片還是沒有播放";
 
 /* 首頁動態 */
 
@@ -299,6 +295,8 @@
 "Post Time Format" = "串文時間格式";
 "Keep Tab Bar Visible" = "固定底部標籤列";
 "Scrolling won't hide the tab bar at the bottom; it always stays on screen" = "滑動時底部標籤列不會自動隱藏";
+"Liquid Glass Tab Bar" = "液態玻璃底部標籤列";
+"Makes the tab bar and the floating + button see-through, like on iOS 26" = "底部標籤列和浮動的「＋」按鈕改為透明玻璃，類似 iOS 26";
 "Skip Launch Animation" = "略過開啟動畫";
 "Hide the Threads logo animation when the app opens" = "開啟 App 時不顯示 Threads 標誌動畫";
 "Copy Profile Info" = "複製個人檔案資訊";
@@ -396,7 +394,7 @@
 "ThreadsPulse is installed and running" = "插件已安裝並開始運作";
 "What's New" = "新功能介紹";
 "See what's new in this version" = "查看這個版本的新功能";
-"What's New in ThreadsPulse %@" = "ThreadsPulse %@ 新功能";
+"What's New in ThreadsPulse %@" = "ThreadsPulse %@ 更新內容";
 "Updated to the latest version" = "已更新到最新版本";
 "Get Started" = "開始使用";
 
@@ -669,7 +667,9 @@
 "Import Font Files…" = "匯入字體檔…";
 "Restart Threads to Apply?" = "重新啟動 Threads 以套用？";
 "Threads closes; the new font is used when you open it again." = "Threads 會關閉，再次開啟時就會使用新字體。";
+"Threads closes; changes such as the font and post times fully apply when you open it again." = "Threads 會關閉，再次開啟後，字體、串文時間等變更才會全部套用。";
 "Restart Now" = "立即重新啟動";
+"Downloads that haven't finished will stop. Download them again after reopening Threads." = "尚未完成的下載會中斷，重新開啟 Threads 後需要再下載一次。";
 "%ld files couldn't be added. They may not be fonts." = "%ld 個檔案無法加入，可能不是字體檔。";
 "Added %@" = "已加入 %@";
 "Text Size" = "文字大小";
@@ -679,11 +679,40 @@
 "Each import is kept on its own, even when fonts share a name. Touch and hold one to pick its variant, rename or delete it." = "每次匯入都會分開保存，字體名稱相同也不會互相取代。長按可選擇地區版本、重新命名或刪除。";
 "Outline" = "外框";
 "Draws a rounded outline around the info. When off, it's plain gray text like the post time." = "在資訊外加上圓角外框。關閉時改為跟發文時間一樣的灰色文字。";
-"Use an iOS font or import your own for text in Threads, and change the text size" = "Threads 的文字可以改用 iOS 內建字體或自己匯入的字體，也能調整文字大小";
-"Reads faster and more reliably and is kept for up to 60 days; the outline can now be turned off" = "讀取更快、更穩定，最多保留 60 天；外框現在可以關閉";
+"For iOS 16 to iOS 18: makes the tab bar and the floating + button see-through. On iOS 26 and later, this switch isn't shown in the settings" = "適用 iOS 16 到 iOS 18：底部標籤列和浮動的「＋」按鈕改為透明玻璃。iOS 26 以上的設定裡不會顯示這個開關";
+"Tap a video to open it full screen, or its sound icon to play it in place; videos you scroll back to don't start by themselves" = "點影片開全螢幕，點喇叭在原地播放；滑回來的影片也不會自動播放";
 "If Author Info's outline doesn't suit a font, turn off Outline in Author Info." = "如果作者資訊的外框與字體不協調，可以到「作者資訊」關閉「外框」。";
 "This hour's reading quota is used up, resumes in %ld min" = "本小時的讀取額度已用完，%ld 分鐘後恢復";
 "Today's reading quota is used up, resumes in about %ld h" = "今天的讀取額度已用完，約 %ld 小時後恢復";
 "Paused after several failed reads in a row, resumes in %ld min" = "連續讀取失敗，暫停中，%ld 分鐘後恢復";
-"Now also in Russian and Arabic" = "新增俄文與阿拉伯文介面";
-"Debug Hints are also saved to a file in About, ready to share when you report a problem" = "除錯提示也會存成檔案，可在「關於」分享，回報問題更方便";
+"Can save original-size photos, and each file's name, date, author and album follow its own post" = "可抓原圖；每個檔案的檔名、日期、作者和相簿，都依自己那篇串文";
+"No longer affect profiles, search or activity" = "不再影響個人檔案、搜尋和通知頁面";
+"New Features" = "新功能";
+"Improvements" = "改善";
+"Fixes" = "修正";
+"After importing or resetting settings, asks whether to restart Threads" = "匯入或重設設定後，會詢問是否重新啟動 Threads";
+"Also applies to posts older than 7 days" = "也會套用到超過 7 天的舊串文";
+"Shows “@author +N” for downloads with several authors, and warns about unfinished downloads before restarting or clearing the cache" = "有多位作者時顯示「@作者 +人數」；還有下載未完成時，重新啟動或清除快取前會先提醒";
+"The menu on iOS 26 and iPad now has Cancel Download" = "iOS 26 和 iPad 的選單加上「取消下載」";
+"Overly complex patterns no longer freeze the home feed, and an invalid rule added from a post's menu is pointed out" = "太複雜的規則不會再卡住首頁；從串文選單加入的規則寫錯時會提示";
+"Smoother scrolling when shown on its own line" = "另起一行顯示時，滑動更順";
+"These problems are fixed in this version" = "這些問題在這一版已經修正";
+"With Disable Autoplay on, videos could open to a black screen" = "開啟「停用自動播放」時，點開影片可能是黑畫面";
+"Notifications had no text in re-signed IPAs built with this project" = "用本專案打包並重新簽名的 IPA，通知沒有內容";
+"Signing in or signing up could get stuck on follow suggestions" = "登入或註冊後，可能卡在追蹤對象建議";
+"The date above notepad-style posts was treated as part of the post" = "便條紙樣式上方的日期被當成串文內容";
+"Author Info was squeezed by the QR code used for screenshots" = "作者資訊被截圖用的 QR 碼擠到";
+"The kept file was lost when Download Again was canceled or failed" = "「重新下載」取消或失敗時，原本留存的檔案會不見";
+"Video conversion could get stuck, for example after leaving Threads and coming back" = "影片轉檔可能卡住，例如切到背景再回來";
+"Thread downloads stayed at 0% after canceling the quality menu" = "整串下載在畫質選單取消後卡在 0%";
+"Threads could crash while saving to Photos" = "存到「照片」時可能閃退";
+"The download progress at the top might not appear after allowing Photos access for the first time" = "第一次允許取用照片後，上方的下載進度可能不出現";
+"Dragging to reorder while searching or filtering moved the wrong download" = "搜尋或篩選時，拖曳排序會移錯項目";
+"Unrelated posts, or the reply you opened, could be hidden" = "誤藏不相關的串文，或點進去看的那則回覆";
+"A 24-hour or 7-day mute added again after it expired might not work" = "屏蔽 24 小時或 7 天的規則到期後，再加一次可能沒有作用";
+"Other" = "其他";
+"The likes and replies row was cut off when sharing to a story" = "分享到限時動態時，下方按讚和回覆那排被切到";
+"New accounts weren't recognized in Russian and Arabic" = "俄文和阿拉伯文介面無法判斷新帳號";
+"The font, text size and defaults weren't restored correctly from a backup" = "匯入備份後，字體、文字大小和預設值沒有正確還原";
+"Links and Quick Translate text containing “+” came out wrong" = "含有「+」的連結和快速翻譯內容出錯";
+"Sileo showed the wrong version number" = "Sileo 顯示的版本號不對";

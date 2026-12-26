@@ -135,10 +135,6 @@
 /* - Prompts */
 "Playback allowed" = "Воспроизведение разрешено";
 "Autoplay blocked" = "Автовоспроизведение заблокировано";
-"Tap: no video player found" = "Нажатие: видеоплеер не найден";
-"Tap: replaying video" = "Нажатие: повтор видео";
-"Tap: video is playing" = "Нажатие: видео воспроизводится";
-"Tap: video still not playing" = "Нажатие: видео всё ещё не воспроизводится";
 
 /* Home Feed */
 
@@ -299,6 +295,8 @@
 "Post Time Format" = "Формат времени поста";
 "Keep Tab Bar Visible" = "Не скрывать панель вкладок";
 "Scrolling won't hide the tab bar at the bottom; it always stays on screen" = "Нижняя панель вкладок не скрывается при прокрутке";
+"Liquid Glass Tab Bar" = "Панель вкладок Liquid Glass";
+"Makes the tab bar and the floating + button see-through, like on iOS 26" = "Нижняя панель вкладок и плавающая кнопка «+» становятся прозрачными, как стекло в iOS 26";
 "Skip Launch Animation" = "Пропускать анимацию запуска";
 "Hide the Threads logo animation when the app opens" = "Скрывать анимацию логотипа Threads при открытии приложения";
 "Copy Profile Info" = "Копирование данных профиля";
@@ -669,7 +667,9 @@
 "Import Font Files…" = "Импортировать файлы шрифтов…";
 "Restart Threads to Apply?" = "Перезапустить Threads, чтобы применить?";
 "Threads closes; the new font is used when you open it again." = "Threads закроется; новый шрифт будет использован при следующем запуске.";
+"Threads closes; changes such as the font and post times fully apply when you open it again." = "Threads закроется; изменения, такие как шрифт и время постов, полностью применятся при следующем запуске.";
 "Restart Now" = "Перезапустить";
+"Downloads that haven't finished will stop. Download them again after reopening Threads." = "Незавершённые загрузки прервутся. Скачайте их снова после повторного открытия Threads.";
 "%ld files couldn't be added. They may not be fonts." = "Не удалось добавить файлов: %ld. Возможно, это не шрифты.";
 "Added %@" = "Добавлено: %@";
 "Text Size" = "Размер текста";
@@ -679,11 +679,40 @@
 "Each import is kept on its own, even when fonts share a name. Touch and hold one to pick its variant, rename or delete it." = "Каждый импорт хранится отдельно, даже если у шрифтов одинаковые названия. Нажмите и удерживайте, чтобы выбрать региональный вариант, переименовать или удалить.";
 "Outline" = "Рамка";
 "Draws a rounded outline around the info. When off, it's plain gray text like the post time." = "Обводит информацию скруглённой рамкой. Если выключено — простой серый текст, как время публикации.";
-"Use an iOS font or import your own for text in Threads, and change the text size" = "Системный шрифт iOS или собственный импортированный шрифт для текста в Threads, а также размер текста";
-"Reads faster and more reliably and is kept for up to 60 days; the outline can now be turned off" = "Загружается быстрее и надёжнее, хранится до 60 дней; рамку теперь можно отключить";
+"For iOS 16 to iOS 18: makes the tab bar and the floating + button see-through. On iOS 26 and later, this switch isn't shown in the settings" = "Для iOS 16 – iOS 18: нижняя панель вкладок и плавающая кнопка «+» становятся прозрачными, как стекло. На iOS 26 и новее этого переключателя в настройках нет";
+"Tap a video to open it full screen, or its sound icon to play it in place; videos you scroll back to don't start by themselves" = "Нажмите на видео, чтобы открыть его на весь экран, или на значок звука, чтобы смотреть в ленте; видео, к которым вы вернулись, не запускаются сами";
 "If Author Info's outline doesn't suit a font, turn off Outline in Author Info." = "Если рамка «Об авторе» не подходит к шрифту, выключите «Рамку» в разделе «Об авторе».";
 "This hour's reading quota is used up, resumes in %ld min" = "Лимит запросов на этот час исчерпан, возобновится через %ld мин";
 "Today's reading quota is used up, resumes in about %ld h" = "Дневной лимит запросов исчерпан, возобновится примерно через %ld ч";
 "Paused after several failed reads in a row, resumes in %ld min" = "Приостановлено после нескольких неудачных запросов подряд, возобновится через %ld мин";
-"Now also in Russian and Arabic" = "Добавлены русский и арабский языки";
-"Debug Hints are also saved to a file in About, ready to share when you report a problem" = "Отладочные подсказки также сохраняются в файл в разделе «О приложении», чтобы им можно было поделиться при сообщении о проблеме";
+"Can save original-size photos, and each file's name, date, author and album follow its own post" = "Можно сохранять фото в исходном размере; имя, дата, автор и альбом каждого файла соответствуют его посту";
+"No longer affect profiles, search or activity" = "Больше не действуют в профилях, поиске и разделе «Действия»";
+"New Features" = "Новое";
+"Improvements" = "Улучшения";
+"Fixes" = "Исправления";
+"After importing or resetting settings, asks whether to restart Threads" = "После импорта или сброса настроек спрашивает, перезапустить ли Threads";
+"Also applies to posts older than 7 days" = "Применяется и к постам старше 7 дней";
+"Shows “@author +N” for downloads with several authors, and warns about unfinished downloads before restarting or clearing the cache" = "При нескольких авторах показывает «@автор +N»; предупреждает о незавершённых загрузках перед перезапуском и очисткой кэша";
+"The menu on iOS 26 and iPad now has Cancel Download" = "В меню на iOS 26 и iPad появился пункт «Отменить загрузку»";
+"Overly complex patterns no longer freeze the home feed, and an invalid rule added from a post's menu is pointed out" = "Слишком сложные шаблоны больше не вешают главную ленту, а об ошибке в правиле, добавленном из меню поста, появляется сообщение";
+"Smoother scrolling when shown on its own line" = "Более плавная прокрутка при показе отдельной строкой";
+"These problems are fixed in this version" = "Эти проблемы исправлены в этой версии";
+"With Disable Autoplay on, videos could open to a black screen" = "С включённым «Отключить автовоспроизведение» видео могли открываться с чёрным экраном";
+"Notifications had no text in re-signed IPAs built with this project" = "В переподписанных IPA, собранных этим проектом, у уведомлений не было текста";
+"Signing in or signing up could get stuck on follow suggestions" = "После входа или регистрации приложение могло зависнуть на рекомендациях подписок";
+"The date above notepad-style posts was treated as part of the post" = "Дата над постами в стиле блокнота считалась частью поста";
+"Author Info was squeezed by the QR code used for screenshots" = "QR-код для скриншотов сжимал строку «Об авторе»";
+"The kept file was lost when Download Again was canceled or failed" = "При отмене или сбое «Скачать снова» пропадал сохранённый файл";
+"Video conversion could get stuck, for example after leaving Threads and coming back" = "Конвертация видео могла зависнуть, например после выхода из Threads и возвращения";
+"Thread downloads stayed at 0% after canceling the quality menu" = "Загрузка ветки оставалась на 0% после отмены в меню качества";
+"Threads could crash while saving to Photos" = "При сохранении в Фото Threads мог вылетать";
+"The download progress at the top might not appear after allowing Photos access for the first time" = "После первого разрешения на доступ к Фото ход загрузки вверху мог не появляться";
+"Dragging to reorder while searching or filtering moved the wrong download" = "При поиске или фильтре перетаскивание перемещало не ту загрузку";
+"Unrelated posts, or the reply you opened, could be hidden" = "Могли скрываться посторонние посты или ответ, который вы открыли";
+"A 24-hour or 7-day mute added again after it expired might not work" = "Скрытие на 24 часа или 7 дней, добавленное снова после истечения срока, могло не работать";
+"Other" = "Другое";
+"The likes and replies row was cut off when sharing to a story" = "При публикации в истории обрезалась строка с отметками «Нравится» и ответами";
+"New accounts weren't recognized in Russian and Arabic" = "На русском и арабском языках не распознавались новые аккаунты";
+"The font, text size and defaults weren't restored correctly from a backup" = "Из резервной копии неверно восстанавливались шрифт, размер текста и значения по умолчанию";
+"Links and Quick Translate text containing “+” came out wrong" = "Ссылки и текст быстрого перевода со знаком «+» обрабатывались неверно";
+"Sileo showed the wrong version number" = "Sileo показывал неверный номер версии";

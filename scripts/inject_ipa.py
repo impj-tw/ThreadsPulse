@@ -19,9 +19,18 @@ LC_LOAD_WEAK_DYLIB = 0x80000018
 LC_ENCRYPTION_INFO_64 = 0x2C
 ZEROFILL_TYPES = (0x1, 0xC, 0x12)
 
+# Threads 460 added a step with this name to its notification extension (see fix_notification_text).
+SIGNED_OUT_STEP = b"\0ig_logged_out_suppression\0"
+RET = 0xD65F03C0                                    # ret
+RETURN_NO = struct.pack("<II", 0x52800000, RET)     # mov w0, #0 / ret
+LOAD_TABLE_ENTRY = struct.pack("<II", 0xF8605900, RET)   # ldr x0, [x8, w0, uxtw #3] / ret
+
 def fail(msg):
     print(f"::error::{msg}" if os.environ.get("GITHUB_ACTIONS") else f"Error: {msg}", file=sys.stderr)
     sys.exit(1)
+
+def warn(msg):
+    print(f"::warning::{msg}" if os.environ.get("GITHUB_ACTIONS") else f"Warning: {msg}")
 
 def patch_slice(buf, off, load_path):
     if struct.unpack_from("<I", buf, off)[0] != MH_MAGIC_64:
@@ -86,6 +95,126 @@ def patch_binary(path, load_path):
             f.write(buf)
     return changed
 
+class UnknownLayout(Exception):
+    pass
+
+class Image:
+    """Address lookups in a decrypted arm64 executable."""
+
+    def __init__(self, data):
+        self.data, self.segments, self.text = data, [], None
+        if len(data) < 32 or struct.unpack_from("<I", data, 0)[0] != MH_MAGIC_64:
+            raise UnknownLayout("not an arm64 executable")
+        p = 32
+        for _ in range(struct.unpack_from("<I", data, 16)[0]):
+            cmd, cmdsize = struct.unpack_from("<II", data, p)
+            if cmd == LC_SEGMENT_64:
+                name = bytes(data[p + 8:p + 24]).rstrip(b"\0")
+                addr, _, off, size = struct.unpack_from("<QQQQ", data, p + 24)
+                self.segments.append((name, addr, off, size))
+                for i in range(struct.unpack_from("<I", data, p + 64)[0]):
+                    s = p + 72 + i * 80
+                    if bytes(data[s:s + 16]).rstrip(b"\0") == b"__text":
+                        self.text = struct.unpack_from("<QQI", data, s + 32)   # address, size, file offset
+            elif cmd == LC_ENCRYPTION_INFO_64 and struct.unpack_from("<I", data, p + 16)[0]:
+                raise UnknownLayout("not decrypted")
+            p += cmdsize
+        self.base = next((addr for name, addr, _, _ in self.segments if name == b"__TEXT"), None)
+        if self.base is None or not self.text:
+            raise UnknownLayout("no code found")
+
+    def offset(self, addr):
+        return next((off + addr - start for _, start, off, size in self.segments if start <= addr < start + size), None)
+
+    def address(self, offset):
+        return next((start + offset - off for _, start, off, size in self.segments if off <= offset < off + size), None)
+
+    def pointer(self, offset):
+        """A pointer stored in the file, or None for one into another library."""
+        value = struct.unpack_from("<Q", self.data, offset)[0]
+        if value == 0 or value >> 63:
+            return None
+        value &= 0xFFFFFFFFF
+        return value if value >= self.base else value + self.base
+
+    def in_code(self, addr):
+        return addr is not None and self.text[0] <= addr < self.text[0] + self.text[1]
+
+def signed_out_check_address(image):
+    """The function that decides whether the step runs."""
+    # The step's record: its name, its order, then the numbers of its three functions
+    # (should it run, clean up, run), which always follow each other.
+    name = image.address(image.data.find(SIGNED_OUT_STEP) + 1)
+    index = None
+    for segment, _, off, size in image.segments:
+        if segment in (b"__TEXT", b"__LINKEDIT"):
+            continue
+        for p in range(off, off + size - 23, 8):
+            if image.pointer(p) != name:
+                continue
+            a, b, c = struct.unpack_from("<III", image.data, p + 12)
+            if 0 < a < 5000 and (b, c) == (a + 1, a + 2):
+                index = a
+                break
+        if index is not None:
+            break
+    if index is None:
+        raise UnknownLayout("step record not found")
+
+    # Those numbers are places in a table of functions. The code that reads the table tells where it is.
+    start, size, off = image.text
+    found = set()
+    p = image.data.find(LOAD_TABLE_ENTRY, off, off + size)
+    while p >= 0:
+        adrp, add = struct.unpack_from("<II", image.data, p - 8)
+        if adrp & 0x9F00001F == 0x90000008 and add & 0xFFC003FF == 0x91000108:   # adrp x8 / add x8, x8
+            pages = ((adrp >> 5 & 0x7FFFF) << 2) | (adrp >> 29 & 3)
+            if pages & 0x100000:
+                pages -= 0x200000
+            table = ((start + p - 8 - off) & ~0xFFF) + (pages << 12) + (add >> 10 & 0xFFF)
+            slots = [image.offset(table + 8 * i) for i in range(index, index + 3)]
+            entries = [image.pointer(s) if s is not None and s % 8 == 0 else None for s in slots]
+            # This step has nothing to clean up, so its second function is a lone ret: it tells the right table.
+            if all(image.in_code(e) for e in entries) \
+                    and struct.unpack_from("<I", image.data, image.offset(entries[1]))[0] == RET:
+                found.add(entries[0])
+        p = image.data.find(LOAD_TABLE_ENTRY, p + 4, off + size)
+    if len(found) != 1:
+        raise UnknownLayout("function table not found")
+    return found.pop()
+
+def fix_notification_text(app):
+    """Threads 460's notification extension first checks whether the recipient is signed in on this
+    phone, and if not replaces the text with "You have new notifications on Threads". The accounts are
+    kept in Meta's app group, which a re-signed extension can't open, so every notification lost its
+    text. Makes the check's "should it run" function return NO; nothing else changes."""
+    plugins = os.path.join(app, "PlugIns")
+    for name in sorted(os.listdir(plugins)) if os.path.isdir(plugins) else []:
+        info_path = os.path.join(plugins, name, "Info.plist")
+        if not name.endswith(".appex") or not os.path.isfile(info_path):
+            continue
+        with open(info_path, "rb") as f:
+            path = os.path.join(plugins, name, plistlib.load(f).get("CFBundleExecutable", ""))
+        if not os.path.isfile(path):
+            continue
+        with open(path, "rb") as f:
+            data = bytearray(f.read())
+        if data.find(SIGNED_OUT_STEP) < 0:
+            continue
+        try:
+            image = Image(data)
+            off = image.offset(signed_out_check_address(image))
+        except UnknownLayout as e:
+            warn(f"Notification text not fixed in {name} ({e}); notifications may only say \"You have new notifications on Threads\"")
+            continue
+        if data[off:off + 8] == RETURN_NO:
+            print(f"Notification text already fixed: {name}")
+            continue
+        data[off:off + 8] = RETURN_NO
+        with open(path, "wb") as f:
+            f.write(data)
+        print(f"Fixed notification text: {name}")
+
 def main():
     ap = argparse.ArgumentParser(description="Inject ThreadsPulse into a decrypted Threads IPA")
     ap.add_argument("-i", "--ipa", required=True, help="Decrypted Threads IPA")
@@ -119,7 +248,7 @@ def main():
         bundle_id = info.get("CFBundleIdentifier", "")
         threads_version = info.get("CFBundleShortVersionString", "unknown")
         if bundle_id != "com.burbn.barcelona":
-            print(f"::warning::This IPA's bundle ID is {bundle_id}, not Threads (com.burbn.barcelona)")
+            warn(f"This IPA's bundle ID is {bundle_id}, not Threads (com.burbn.barcelona)")
         print(f"Threads {threads_version} ({bundle_id})")
 
         frameworks = os.path.join(app, "Frameworks")
@@ -141,6 +270,8 @@ def main():
             for sub in ("PlugIns", "Extensions", "Watch"):
                 shutil.rmtree(os.path.join(app, sub), ignore_errors=True)
             print("Removed all extensions (noplugins)")
+        else:
+            fix_notification_text(app)
         for appex in args.appex:
             appex = appex.rstrip("/")
             if not appex.endswith(".appex") or not os.path.isfile(os.path.join(appex, "Info.plist")):

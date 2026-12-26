@@ -1,229 +1,19 @@
 #import "TPHUD.h"
 #import "TPUI.h"
-#import "TPLocalization.h"
 
-static const CGFloat kCardW = 248;
-static const CGFloat kRing  = 64;
-
-@implementation TPHUD {
-    UIView *_overlay;
-    UIVisualEffectView *_card;
-    CAShapeLayer *_track;
-    CAShapeLayer *_ring;
-    UIImageView *_icon;
-    UILabel *_pctLabel;
-    UILabel *_titleLabel;
-    UILabel *_subLabel;
-    UIButton *_cancelButton;
-    void (^_cancel)(void);
-    BOOL _finished;
-}
-
-+ (instancetype)showWithTitle:(NSString *)title cancel:(void (^)(void))cancel {
-    TPHUD *h = [TPHUD new];
-    [h buildWithTitle:title cancel:cancel];
-    return h;
-}
-
-- (void)buildWithTitle:(NSString *)title cancel:(void (^)(void))cancel {
-    UIWindow *win = TPKeyWindow();
-    if (!win) return;
-    _cancel = [cancel copy];
-
-    _overlay = [[UIView alloc] initWithFrame:win.bounds];
-    _overlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    _overlay.backgroundColor = [UIColor colorWithWhite:0 alpha:0.35];
-    _overlay.alpha = 0;
-
-    // ring · title · two info lines (size / speed) · cancel
-    CGFloat cardH = cancel ? 222 : 186;
-    _card = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemMaterialDark]];
-    _card.frame = CGRectMake(0, 0, kCardW, cardH);
-    _card.center = CGPointMake(CGRectGetMidX(win.bounds), CGRectGetMidY(win.bounds));
-    _card.layer.cornerRadius = 24;
-    _card.layer.cornerCurve = kCACornerCurveContinuous;
-    _card.clipsToBounds = YES;
-    _card.layer.borderWidth = 0.5;
-    _card.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.14].CGColor;
-    _card.autoresizingMask = UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin |
-                             UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin;
-    [_overlay addSubview:_card];
-    UIView *content = _card.contentView;
-
-    CGPoint c = CGPointMake(kCardW / 2, 22 + kRing / 2);
-    UIBezierPath *path = [UIBezierPath bezierPathWithArcCenter:c radius:(kRing - 6) / 2
-                                                    startAngle:-M_PI_2 endAngle:M_PI * 1.5 clockwise:YES];
-    _track = [CAShapeLayer layer];
-    _track.path = path.CGPath;
-    _track.fillColor = UIColor.clearColor.CGColor;
-    _track.strokeColor = [UIColor colorWithWhite:1 alpha:0.12].CGColor;
-    _track.lineWidth = 4;
-    [content.layer addSublayer:_track];
-
-    _ring = [CAShapeLayer layer];
-    _ring.path = path.CGPath;
-    _ring.fillColor = UIColor.clearColor.CGColor;
-    _ring.strokeColor = UIColor.whiteColor.CGColor;
-    _ring.lineWidth = 4;
-    _ring.lineCap = kCALineCapRound;
-    _ring.strokeEnd = 0.02;
-    [content.layer addSublayer:_ring];
-
-    _icon = [[UIImageView alloc] initWithFrame:CGRectMake(0, 0, 28, 28)];
-    _icon.center = c;
-    _icon.contentMode = UIViewContentModeScaleAspectFit;
-    _icon.tintColor = UIColor.whiteColor;
-    _icon.image = [UIImage systemImageNamed:@"arrow.down"
-                          withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:22 weight:UIImageSymbolWeightSemibold]];
-    [content addSubview:_icon];
-
-    // Percentage inside the ring; the arrow shows until the first progress update.
-    _pctLabel = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, kRing - 12, 24)];
-    _pctLabel.center = c;
-    _pctLabel.font = [UIFont monospacedDigitSystemFontOfSize:17 weight:UIFontWeightSemibold];
-    _pctLabel.textColor = UIColor.whiteColor;
-    _pctLabel.textAlignment = NSTextAlignmentCenter;
-    _pctLabel.adjustsFontSizeToFitWidth = YES;
-    _pctLabel.minimumScaleFactor = 0.7;
-    _pctLabel.hidden = YES;
-    [content addSubview:_pctLabel];
-
-    _titleLabel = [[UILabel alloc] initWithFrame:CGRectMake(16, 100, kCardW - 32, 24)];
-    _titleLabel.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
-    _titleLabel.textColor = UIColor.whiteColor;
-    _titleLabel.textAlignment = NSTextAlignmentCenter;
-    _titleLabel.adjustsFontSizeToFitWidth = YES;
-    _titleLabel.minimumScaleFactor = 0.75;
-    _titleLabel.text = title;
-    [content addSubview:_titleLabel];
-
-    _subLabel = [[UILabel alloc] initWithFrame:CGRectMake(16, 127, kCardW - 32, 38)];
-    _subLabel.font = [UIFont monospacedDigitSystemFontOfSize:13 weight:UIFontWeightRegular];
-    _subLabel.numberOfLines = 2;
-    _subLabel.textColor = [UIColor colorWithWhite:1 alpha:0.6];
-    _subLabel.textAlignment = NSTextAlignmentCenter;
-    _subLabel.adjustsFontSizeToFitWidth = YES;
-    _subLabel.minimumScaleFactor = 0.75;
-    _subLabel.text = @"";
-    [content addSubview:_subLabel];
-
-    if (cancel) {
-        UIView *line = [[UIView alloc] initWithFrame:CGRectMake(0, 176, kCardW, 0.5)];
-        line.backgroundColor = [UIColor colorWithWhite:1 alpha:0.12];
-        [content addSubview:line];
-
-        _cancelButton = [UIButton buttonWithType:UIButtonTypeSystem];
-        _cancelButton.frame = CGRectMake(0, 176.5, kCardW, 45);
-        _cancelButton.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
-        [_cancelButton setTitle:TPL(@"Cancel") forState:UIControlStateNormal];
-        [_cancelButton setTitleColor:[UIColor colorWithWhite:1 alpha:0.85] forState:UIControlStateNormal];
-        [_cancelButton addTarget:self action:@selector(cancelTapped) forControlEvents:UIControlEventTouchUpInside];
-        [content addSubview:_cancelButton];
-    }
-
-    [win addSubview:_overlay];
-    _card.transform = CGAffineTransformMakeScale(0.88, 0.88);
-    [UIView animateWithDuration:0.4 delay:0 usingSpringWithDamping:0.78 initialSpringVelocity:0.6
-                        options:UIViewAnimationOptionAllowUserInteraction
-                     animations:^{ self->_overlay.alpha = 1; self->_card.transform = CGAffineTransformIdentity; }
-                     completion:nil];
-}
-
-- (void)setTitle:(NSString *)title {
-    dispatch_async(dispatch_get_main_queue(), ^{ self->_titleLabel.text = title; });
-}
-
-- (void)setProgress:(CGFloat)progress subtitle:(NSString *)subtitle {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        if (self->_finished) return;
-        CGFloat raw = MAX(0.0, MIN(1.0, progress));
-        CGFloat p = MAX(0.02, raw);
-        [CATransaction begin];
-        [CATransaction setDisableActions:YES];
-        self->_ring.strokeEnd = p;
-        [CATransaction commit];
-        self->_pctLabel.text = [NSString stringWithFormat:@"%.0f%%", floor(raw * 100)];
-        self->_pctLabel.hidden = NO;
-        self->_icon.hidden = YES;
-        self->_subLabel.text = subtitle ?: @"";
-    });
-}
-
-- (void)cancelTapped {
-    if (_finished) return;
-    void (^cb)(void) = _cancel;
-    [self dismiss];
-    if (cb) cb();
-}
-
-- (void)finishWithSymbol:(NSString *)symbol color:(UIColor *)color message:(NSString *)message hold:(NSTimeInterval)hold {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        if (self->_finished || !self->_overlay) return;
-        self->_finished = YES;
-
-        self->_ring.strokeColor = color.CGColor;
-        [CATransaction begin];
-        [CATransaction setAnimationDuration:0.25];
-        self->_ring.strokeEnd = 1.0;
-        [CATransaction commit];
-
-        self->_pctLabel.hidden = YES;
-        self->_icon.hidden = NO;
-        self->_icon.tintColor = color;
-        self->_icon.image = [UIImage systemImageNamed:symbol
-                                    withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:28 weight:UIImageSymbolWeightBold]];
-        self->_icon.transform = CGAffineTransformMakeScale(0.4, 0.4);
-        [UIView animateWithDuration:0.45 delay:0 usingSpringWithDamping:0.5 initialSpringVelocity:8
-                            options:0 animations:^{ self->_icon.transform = CGAffineTransformIdentity; } completion:nil];
-
-        self->_titleLabel.text = message;
-        self->_subLabel.text = @"";
-        [self->_cancelButton removeFromSuperview];
-
-        [UIView animateWithDuration:0.25 animations:^{
-            CGPoint c = self->_card.center;
-            self->_card.bounds = CGRectMake(0, 0, kCardW, 156);
-            self->_card.center = c;
-        }];
-
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(hold * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            [self dismiss];
-        });
-    });
-}
-
-- (void)finishSuccess:(NSString *)message {
-    [TPUI hapticSuccess];
-    [self finishWithSymbol:@"checkmark" color:UIColor.systemGreenColor message:message hold:1.2];
-}
-
-- (void)finishFailure:(NSString *)message {
-    [TPUI hapticError];
-    [self finishWithSymbol:@"xmark" color:UIColor.systemRedColor message:message hold:1.8];
-}
-
-- (void)dismiss {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        UIView *ov = self->_overlay;
-        if (!ov) return;
-        self->_overlay = nil;
-        [UIView animateWithDuration:0.22 animations:^{
-            ov.alpha = 0;
-            self->_card.transform = CGAffineTransformMakeScale(0.92, 0.92);
-        } completion:^(BOOL f) { [ov removeFromSuperview]; }];
-    });
-}
+@implementation TPHUD
 
 static NSMutableArray<UIView *> *sTPToasts;
 
-static void TPLayoutToasts(UIWindow *win, BOOL animated) {
+// Stacks the toasts up from the bottom. A new one goes straight to its place; the others slide.
+static void TPLayoutToasts(UIWindow *win, UIView *added) {
     CGFloat bottom = win.bounds.size.height - win.safeAreaInsets.bottom - 86;
     for (UIView *v in sTPToasts.reverseObjectEnumerator) {
         CGRect f = v.frame;
         f.origin.y = bottom - f.size.height;
         bottom = f.origin.y - 8;
-        if (animated) [UIView animateWithDuration:0.25 animations:^{ v.frame = f; }];
-        else v.frame = f;
+        if (v == added) v.frame = f;
+        else [UIView animateWithDuration:0.25 animations:^{ v.frame = f; }];
     }
 }
 
@@ -257,7 +47,7 @@ static void TPLayoutToasts(UIWindow *win, BOOL animated) {
         pill.frame = CGRectMake((win.bounds.size.width - w) / 2, 0, w, h);
         [sTPToasts addObject:pill];
         [win addSubview:pill];
-        TPLayoutToasts(win, YES);
+        TPLayoutToasts(win, pill);
         pill.alpha = 0;
         pill.transform = CGAffineTransformMakeTranslation(0, 14);
 
@@ -270,7 +60,7 @@ static void TPLayoutToasts(UIWindow *win, BOOL animated) {
                 [pill removeFromSuperview];
                 if ([sTPToasts containsObject:pill]) {
                     [sTPToasts removeObject:pill];
-                    if (pill.window || win) TPLayoutToasts(win, YES);
+                    TPLayoutToasts(win, nil);
                 }
             }];
         });
@@ -286,10 +76,6 @@ static UIView *sTPBanner;
         v.alpha = 0;
         v.transform = CGAffineTransformMakeTranslation(0, -20);
     } completion:^(BOOL f) { [v removeFromSuperview]; }];
-}
-
-+ (void)bannerWithText:(NSString *)text symbol:(NSString *)symbol action:(NSString *)actionTitle handler:(void (^)(void))handler {
-    [self bannerWithText:text symbol:symbol action:actionTitle position:0 handler:handler];
 }
 
 + (void)bannerWithText:(NSString *)text symbol:(NSString *)symbol action:(NSString *)actionTitle

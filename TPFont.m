@@ -141,7 +141,6 @@ static void TPFontRegister(NSString *path) {
     CFRelease(err);
 }
 
-
 // An entry's faces, from its own files. The entry in use reads them by URL like the files it
 // registered; any other entry reads the bytes, so a font named like another (two "PingFang"s)
 // still shows its own letters in the list and the preview.
@@ -257,7 +256,6 @@ static void TPLogFontMetrics(NSString *family, NSArray<TPFontMember *> *list) {
     CFRelease(f);
     TPLogWrite(@"font", line);
 }
-
 
 static NSArray<TPFontMember *> *TPBuildMembers(NSString *entry, NSString *family) {
     if (!family.length) return @[];
@@ -399,8 +397,10 @@ UIFont *TPFontReplace(UIFont *font) {
             BOOL italic = ([traits[(id)kCTFontSymbolicTrait] unsignedIntValue] & kCTFontItalicTrait) != 0;
             NSArray *features = font.fontDescriptor.fontAttributes[UIFontDescriptorFeatureSettingsAttribute];
             made = TPFontMake(sActiveEntry, sActive, weight, italic, size, [features isKindOfClass:NSArray.class] ? features : nil);
-        } else if (size != font.pointSize) {
-            // Size only: the same system font, resized with Core Text so the hooks don't see it.
+        }
+        if (!made && size != font.pointSize) {
+            // Size only, or the chosen font isn't there any more: the same system font, resized with
+            // Core Text so the hooks don't see it.
             CTFontRef f = CTFontCreateCopyWithAttributes((__bridge CTFontRef)font, size, NULL, NULL);
             if (f) made = (__bridge_transfer UIFont *)f;
         }
@@ -444,6 +444,22 @@ UIFontDescriptor *TPFontDescriptorFallback(UIFontDescriptor *descriptor) {
 + (void)setCurrentEntry:(NSString *)entry family:(NSString *)family {
     [TPPrefs setString:entry ?: @"" forKey:TPKeyFontEntry];
     [TPPrefs setString:family ?: @"" forKey:TPKeyFontFamily];
+}
+
++ (BOOL)restoreFamily:(NSString *)family entry:(NSString *)entry {
+    if (!family.length) { [self setCurrentEntry:nil family:nil]; return YES; }
+    TPFontEntry *same = nil, *named = nil;
+    for (TPFontEntry *e in TPLoadEntries()) {
+        if (![e.families containsObject:family]) continue;
+        if ([e.ident isEqualToString:entry]) same = e;
+        if (!named) named = e;
+    }
+    BOOL inIOS = [[self systemFamilies] containsObject:family];
+    // No entry in the backup: an iOS font, or a backup from before entries were written.
+    if (!same && !(inIOS && !entry.length)) same = named;
+    if (!same && !inIOS) return NO;
+    [self setCurrentEntry:same.ident family:family];
+    return YES;
 }
 
 + (BOOL)needsRestart {
